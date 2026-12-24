@@ -1,0 +1,15 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Downloaded or test media outputs
+*.mp4
+*.gif
+output/
+x-media-*/
+x-gifs-*/

@@ -1,0 +1,18 @@
+{
+  "name": "x-media-downloader",
+  "displayName": "X Media Downloader",
+  "version": "1.0.0",
+  "author": {
+    "name": "Mistral0402",
+    "url": "https://github.com/Mistral0402"
+  },
+  "homepage": "https://github.com/Mistral0402/x-media-downloader",
+  "repository": "https://github.com/Mistral0402/x-media-downloader",
+  "description": "Automatically extract videos and GIFs from X (Twitter) post links, letting you choose to save original MP4 videos, converted high-quality GIFs, or both.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "https://x.com/username/status/1234567890",
+    "Extract the GIFs from this X post and save them as .gif",
+    "Download both the original MP4 video and GIF from this X post"
+  ]
+}
