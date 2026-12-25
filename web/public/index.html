@@ -357,10 +357,10 @@
 
       <div class="options-bar">
         <label>
-          GIF 最大宽度:
+          GIF 画质分辨率:
           <select id="maxWidthSelect">
-            <option value="0" selected>原画优先（短图保持原尺寸 ≤960px / 长视频 540px）</option>
-            <option value="-1">不缩放（严格保持原分辨率）</option>
+            <option value="-1" selected>最高原画（不缩放 · 严格保持原分辨率）</option>
+            <option value="1080">1080px（超清）</option>
             <option value="720">720px（高清）</option>
             <option value="480">480px（均衡）</option>
             <option value="320">320px（表情包小体积）</option>
@@ -369,12 +369,11 @@
         <label>
           GIF 帧率:
           <select id="fpsSelect">
-            <option value="0" selected>原速自适应（短图 25–30fps 逐帧还原 / 长视频 20fps）</option>
-            <option value="30">30 fps（超丝滑）</option>
-            <option value="25">25 fps（原速流畅）</option>
-            <option value="20">20 fps（流畅）</option>
-            <option value="15">15 fps（均衡）</option>
-            <option value="10">10 fps（小体积）</option>
+            <option value="30" selected>最高帧率（30 fps · 超丝滑）</option>
+            <option value="0">原速逐帧（自动匹配原视频帧率）</option>
+            <option value="25">25 fps（流畅）</option>
+            <option value="20">20 fps（均衡）</option>
+            <option value="15">15 fps（小体积）</option>
           </select>
         </label>
       </div>
@@ -560,9 +559,7 @@
           });
 
           const duration = Math.min(video.duration || 1, 20);
-          const maxW = targetMaxWidth < 0
-            ? video.videoWidth
-            : (targetMaxWidth > 0 ? targetMaxWidth : (duration <= 6 ? 960 : duration <= 12 ? 720 : 540));
+          const maxW = targetMaxWidth <= 0 ? video.videoWidth : targetMaxWidth;
           const scale = video.videoWidth > maxW ? maxW / video.videoWidth : 1;
           const w = Math.max(16, Math.round(video.videoWidth * scale));
           const h = Math.max(16, Math.round(video.videoHeight * scale));
@@ -575,13 +572,12 @@
           ctx.imageSmoothingQuality = 'high';
 
           const frames = [];
-          let delays = 4;
+          let delays = 3;
 
-          // For short clips in Auto FPS mode, capture native decoded frames directly via
-          // requestVideoFrameCallback for exact original frame pacing (zero duplicate/skipped frames).
+          // Native frame capture mode (targetFps === 0) for short clips
           const canNativeCapture =
             targetFps === 0 &&
-            duration <= 4.5 &&
+            duration <= 10 &&
             typeof video.requestVideoFrameCallback === 'function';
 
           if (canNativeCapture) {
@@ -601,7 +597,7 @@
                 frames.push(ctx.getImageData(0, 0, w, h).data);
                 times.push(meta.mediaTime);
                 if (onProgress) onProgress(Math.min(80, Math.round((meta.mediaTime / duration) * 80)));
-                if (frames.length >= 160 || meta.mediaTime >= duration - 0.015) {
+                if (frames.length >= 300 || meta.mediaTime >= duration - 0.015) {
                   finish();
                 } else {
                   video.requestVideoFrameCallback(onFrame);
@@ -610,7 +606,7 @@
               video.onended = finish;
               video.requestVideoFrameCallback(onFrame);
               video.play().catch(finish);
-              setTimeout(finish, Math.round(duration * 1000) + 2500);
+              setTimeout(finish, Math.round(duration * 1000) + 3000);
             });
 
             if (frames.length >= 2) {
@@ -622,10 +618,12 @@
             }
           }
 
-          // Fallback or explicit FPS: midpoint-aligned seeking + rAF paint sync (zero loop hitch)
+          // Highest-FPS / explicit-FPS mode: midpoint-aligned seeking + rAF paint sync
+          // with cumulative centisecond rounding so 30fps plays at exact 1.00x real speed!
           if (frames.length === 0) {
-            const fps = targetFps > 0 ? targetFps : (duration <= 5 ? 25 : duration <= 12 ? 20 : 15);
-            const frameCount = Math.max(1, Math.min(240, Math.round(duration * fps)));
+            const fps = targetFps > 0 ? targetFps : 30;
+            const frameCount = Math.max(1, Math.min(360, Math.round(duration * fps)));
+            delays = [];
             for (let i = 0; i < frameCount; i++) {
               const t = frameCount === 1 ? 0 : ((i + 0.5) / frameCount) * duration;
               video.currentTime = Math.min(t, Math.max(0, video.duration - 0.005));
@@ -634,9 +632,11 @@
               });
               ctx.drawImage(video, 0, 0, w, h);
               frames.push(ctx.getImageData(0, 0, w, h).data);
+              const csStart = Math.round((i / fps) * 100);
+              const csEnd = Math.round(((i + 1) / fps) * 100);
+              delays.push(Math.max(2, csEnd - csStart));
               if (onProgress) onProgress(Math.round(((i + 1) / frameCount) * 80));
             }
-            delays = Math.max(2, Math.round(100 / fps));
           }
 
           if (onProgress) onProgress(90);
