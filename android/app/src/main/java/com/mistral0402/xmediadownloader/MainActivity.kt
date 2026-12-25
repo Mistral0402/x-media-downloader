@@ -13,6 +13,7 @@ import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -38,6 +39,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var pasteButton: MaterialButton
     private lateinit var extractButton: MaterialButton
     private lateinit var qualitySpinner: Spinner
+    private lateinit var compressLabelText: TextView
+    private lateinit var compressSeekBar: SeekBar
     private lateinit var progressBar: ProgressBar
     private lateinit var statusText: TextView
     private lateinit var batchBar: LinearLayout
@@ -64,6 +67,8 @@ class MainActivity : AppCompatActivity() {
         pasteButton = findViewById(R.id.pasteButton)
         extractButton = findViewById(R.id.extractButton)
         qualitySpinner = findViewById(R.id.qualitySpinner)
+        compressLabelText = findViewById(R.id.compressLabelText)
+        compressSeekBar = findViewById(R.id.compressSeekBar)
         progressBar = findViewById(R.id.progressBar)
         statusText = findViewById(R.id.statusText)
         batchBar = findViewById(R.id.batchBar)
@@ -78,6 +83,20 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.quality_sticker)
         )
         qualitySpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, qualityLabels)
+
+        compressSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val snapped = (progress / 5) * 5
+                compressLabelText.text = when {
+                    snapped == 0 -> getString(R.string.compress_default)
+                    snapped <= 35 -> getString(R.string.compress_light, snapped)
+                    snapped <= 70 -> getString(R.string.compress_medium, snapped)
+                    else -> getString(R.string.compress_heavy, snapped)
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
 
         adapter = MediaAdapter(uiScope) { item, format ->
             downloadSingle(item, format)
@@ -186,7 +205,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun currentPreset(): GifQualityPreset {
         val pos = qualitySpinner.selectedItemPosition.coerceIn(0, presets.lastIndex)
-        return presets[pos]
+        val base = presets[pos]
+        val comp = (compressSeekBar.progress / 5) * 5
+        return base.copy(compressLevel = comp)
     }
 
     private fun downloadSingle(item: XMediaItem, format: DownloadFormat) {

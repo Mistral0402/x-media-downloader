@@ -22,7 +22,9 @@ class AnimatedGifEncoder(
     private val width: Int,
     private val height: Int,
     private val loopCount: Int = 0,
-    private val ditherStrength: Float = 5.0f
+    private val ditherStrength: Float = 5.0f,
+    private val maxPaletteColors: Int = 255,
+    private val diffTolerance: Int = 0
 ) {
     private val histCounts = IntArray(32768)
     private val histR = LongArray(32768)
@@ -114,6 +116,23 @@ class AnimatedGifEncoder(
         val delay = max(2, delayCentiseconds)
         val currIndices = mapFrameWithBayer(argbPixels)
 
+        val prev = prevIndices
+        val diffTolSq = diffTolerance * diffTolerance * 9
+        if (prev != null && diffTolSq > 0) {
+            for (i in currIndices.indices) {
+                val ci = currIndices[i].toInt() and 0xFF
+                val pi = prev[i].toInt() and 0xFF
+                if (ci != pi) {
+                    val dr = pr[ci] - pr[pi]
+                    val dg = pg[ci] - pg[pi]
+                    val db = pb[ci] - pb[pi]
+                    if ((dr * dr * 2 + dg * dg * 4 + db * db * 3) <= diffTolSq) {
+                        currIndices[i] = prev[i]
+                    }
+                }
+            }
+        }
+
         var minX = 0
         var minY = 0
         var maxX = width - 1
@@ -121,7 +140,6 @@ class AnimatedGifEncoder(
         var useTrans = false
         val frameData: ByteArray
 
-        val prev = prevIndices
         if (prev != null) {
             minX = width
             minY = height
@@ -234,7 +252,7 @@ class AnimatedGifEncoder(
             return
         }
 
-        val maxColors = 255
+        val maxColors = maxPaletteColors.coerceIn(32, 255)
         if (entries.size <= maxColors) {
             colorCount = entries.size
             for (i in entries.indices) {
