@@ -1,0 +1,86 @@
+package com.mistral0402.xmediadownloader
+
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
+import android.os.Build
+import java.io.BufferedOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+data class GifQualityPreset(
+    val maxWidth: Int,
+    val fps: Int
+)
+
+object AndroidGifConverter {
+
+    fun convertMp4ToGif(
+        mp4File: File,
+        gifFile: File,
+        preset: GifQualityPreset,
+        onProgress: (Int) -> Unit = {}
+    ) {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(mp4File.absolutePath)
+            val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 1000L
+            val srcW = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 480
+            val srcH = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 480
+            val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+
+            val displayW = if (rotation == 90 || rotation == 270) srcH else srcW
+            val displayH = if (rotation == 90 || rotation == 270) srcW else srcH
+
+            val scale = if (displayW > preset.maxWidth) preset.maxWidth.toFloat() / displayW.toFloat() else 1f
+            val outW = max(16, (displayW * scale).roundToInt())
+            val outH = max(16, (displayH * scale).roundToInt())
+
+            // Cap duration at 15s for on-device GIF encoding safety
+            val effectiveDurationMs = min(durationMs, 15_000L)
+            val fps = if (effectiveDurationMs > 10_000L) min(preset.fps, 10) else preset.fps
+            val frameCount = max(1, min(150, ((effectiveDurationMs / 1000.0) * fps).roundToInt()))
+            val delayCs = max(2, (100.0 / fps).roundToInt())
+
+            val pixels = IntArray(outW * outH)
+            BufferedOutputStream(FileOutputStream(gifFile), 64 * 1024).use { bos ->
+                val encoder = AnimatedGifEncoder(bos, outW, outH, loopCount = 0)
+                encoder.start()
+
+                for (i in 0 until frameCount) {
+                    val timeUs = if (frameCount == 1) 0L else (i * effectiveDurationMs * 1000L) / frameCount
+                    val rawBmp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                        retriever.getScaledFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST, outW, outH)
+                            ?: retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    } else {
+                        retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                            ?: retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    } ?: continue
+
+                    val scaled = if (rawBmp.width != outW || rawBmp.height != outH) {
+                        Bitmap.createScaledBitmap(rawBmp, outW, outH, true).also {
+                            if (it !== rawBmp) rawBmp.recycle()
+                        }
+                    } else {
+                        rawBmp
+                    }
+
+                    scaled.getPixels(pixels, 0, outW, 0, 0, outW, outH)
+                    scaled.recycle()
+                    encoder.addFrame(pixels, delayCs)
+
+                    onProgress(((i + 1) * 100) / frameCount)
+                }
+
+                encoder.finish()
+            }
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+}
