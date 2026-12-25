@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X Media Downloader — X/Twitter 视频与动图提取工具</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-hover: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top center, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand svg {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #7dd3fc;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .search-card {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .url-input {
+      flex: 1;
+      min-width: 240px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .url-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.2s, opacity 0.2s;
+      color: #fff;
+      background: var(--accent);
+      text-decoration: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #334155;
+    }
+
+    .btn-gif {
+      background: linear-gradient(135deg, #8b5cf6, #0ea5e9);
+    }
+
+    .btn-both {
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+    }
+
+    .options-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .options-bar label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .options-bar select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 13px;
+    }
+
+    .status {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .status.show { display: block; }
+    .status.info { background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd; }
+    .status.error { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(248, 113, 113, 0.35); color: #fecaca; }
+    .status.success { background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(74, 222, 128, 0.35); color: #bbf7d0; }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 28px 0 16px;
+    }
+
+    .tweet-meta h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .tweet-meta p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 620px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .batch-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .media-wrap {
+      position: relative;
+      background: #020617;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .media-wrap video,
+    .media-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .kind-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .actions .btn-both {
+      grid-column: span 2;
+    }
+
+    footer {
+      margin-top: 48px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    footer a {
+      color: #7dd3fc;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="14" y="14" width="100" height="100" rx="24" fill="#111827" stroke="#38BDF8" stroke-width="4"/>
+          <path d="M36 36H49.5L65 56.8L82.2 36H91.5L69.5 62.6L93 92H79.5L62.8 69.8L44.2 92H35L58.4 63.8L36 36Z" fill="#F8FAFC"/>
+          <circle cx="94" cy="94" r="20" fill="#0EA5E9" stroke="#0F172A" stroke-width="4"/>
+          <path d="M94 84V101M94 101L87 94M94 101L101 94" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <h1>X Media Downloader</h1>
+          <p>粘贴 X / Twitter 推文链接，一键提取高清原版 MP4、GIF 动图或两者都下载</p>
+        </div>
+      </div>
+      <div class="badge" id="modeBadge">
+        <span class="badge-dot"></span>
+        <span id="modeText">检测运行模式中...</span>
+      </div>
+    </header>
+
+    <section class="search-card">
+      <div class="input-row">
+        <input
+          id="urlInput"
+          class="url-input"
+          type="url"
+          placeholder="粘贴 X / Twitter 推文链接，例如 https://x.com/user/status/1234567890"
+          autocomplete="off"
+        />
+        <button id="pasteBtn" class="btn btn-secondary" type="button">粘贴</button>
+        <button id="extractBtn" class="btn" type="button">立即提取</button>
+      </div>
+
+      <div class="options-bar">
+        <label>
+          GIF 最大宽度:
+          <select id="maxWidthSelect">
+            <option value="0" selected>自动（短图 720px / 长视频 480px）</option>
+            <option value="720">720px（高清）</option>
+            <option value="480">480px（均衡）</option>
+            <option value="320">320px（表情包小体积）</option>
+          </select>
+        </label>
+        <label>
+          GIF 帧率:
+          <select id="fpsSelect">
+            <option value="0" selected>自动（短图 ≤25fps / 长视频 15fps）</option>
+            <option value="25">25 fps（丝滑）</option>
+            <option value="15">15 fps（均衡）</option>
+            <option value="10">10 fps（更小体积）</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="statusBox" class="status"></div>
+    </section>
+
+    <section id="resultSection" style="display:none;">
+      <div class="result-header">
+        <div class="tweet-meta">
+          <h2 id="tweetTitle"></h2>
+          <p id="tweetText"></p>
+        </div>
+        <div class="batch-actions" id="batchActions"></div>
+      </div>
+      <div id="mediaGrid" class="grid"></div>
+    </section>
+
+    <footer>
+      Open Source under MIT License ·
+      <a href="https://github.com/Mistral0402/x-media-downloader" target="_blank" rel="noopener">GitHub Repository</a>
+    </footer>
+  </div>
+
+  <script src="./gif-encoder.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      let isLocalServer = false;
+      let ffmpegAvailable = false;
+      let currentTweet = null;
+
+      const urlInput = document.getElementById('urlInput');
+      const pasteBtn = document.getElementById('pasteBtn');
+      const extractBtn = document.getElementById('extractBtn');
+      const statusBox = document.getElementById('statusBox');
+      const resultSection = document.getElementById('resultSection');
+      const tweetTitle = document.getElementById('tweetTitle');
+      const tweetText = document.getElementById('tweetText');
+      const batchActions = document.getElementById('batchActions');
+      const mediaGrid = document.getElementById('mediaGrid');
+      const modeText = document.getElementById('modeText');
+      const maxWidthSelect = document.getElementById('maxWidthSelect');
+      const fpsSelect = document.getElementById('fpsSelect');
+
+      function showStatus(msg, type = 'info') {
+        statusBox.textContent = msg;
+        statusBox.className = `status show ${type}`;
+      }
+
+      function hideStatus() {
+        statusBox.className = 'status';
+      }
+
+      async function detectMode() {
+        try {
+          const res = await fetch('/api/health', { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.ok) {
+              isLocalServer = true;
+              ffmpegAvailable = Boolean(data.ffmpegAvailable);
+              modeText.textContent = ffmpegAvailable
+                ? '本地服务模式 · FFmpeg 高清引擎已就绪'
+                : '本地服务模式 · 未检测到 FFmpeg（仅 MP4/原图）';
+              return;
+            }
+          }
+        } catch {}
+        isLocalServer = false;
+        modeText.textContent = '纯网页模式 · 浏览器直连提取';
+      }
+
+      function parseXUrl(raw) {
+        const m = String(raw || '').trim().match(
+          /(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x\.com|twitter\.com|fxtwitter\.com|vxtwitter\.com)\/([^/\s?]+)\/status\/(\d+)/i
+        );
+        return m ? { user: m[1], tweetId: m[2] } : null;
+      }
+
+      function pickBestMp4(variants, fallback) {
+        const mp4s = (variants || []).filter(
+          (v) => v && (v.content_type === 'video/mp4' || (v.url && /\.mp4(\?|$)/i.test(v.url)))
+        );
+        if (mp4s.length) {
+          mp4s.sort((a, b) => (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0));
+          return mp4s[0].url;
+        }
+        return fallback || null;
+      }
+
+      async function extractStatic(user, tweetId) {
+        const res = await fetch(`https://api.fxtwitter.com/${encodeURIComponent(user)}/status/${tweetId}`);
+        if (!res.ok) throw new Error(`API HTTP ${res.status}`);
+        const fx = await res.json();
+        const tweet = fx && fx.tweet;
+        const media = tweet && tweet.media;
+        if (!media) throw new Error('该推文未包含可下载的媒体，或为私密/需登录内容。');
+        const raw = Array.isArray(media.all)
+          ? media.all
+          : [...(media.videos || []), ...(media.photos || [])];
+        const items = [];
+        for (const m of raw) {
+          const type = String(m.type || 'video');
+          if (type === 'photo') {
+            let url = String(m.url || '');
+            if (url && !url.includes('name=')) url += (url.includes('?') ? '&' : '?') + 'name=orig';
+            items.push({ kind: 'photo', url, thumbnail: m.url, width: m.width || 0, height: m.height || 0, duration: 0 });
+          } else {
+            const best = pickBestMp4(m.variants, m.url);
+            if (best) {
+              items.push({
+                kind: type === 'gif' || type === 'animated_gif' ? 'gif' : 'video',
+                url: best,
+                thumbnail: m.thumbnail_url || '',
+                width: m.width || 0,
+                height: m.height || 0,
+                duration: Math.round((Number(m.duration) || 0) * 100) / 100,
+              });
+            }
+          }
+        }
+        if (!items.length) throw new Error('未找到可下载的视频或动图。');
+        return {
+          sourceApi: 'fxtwitter',
+          tweetId,
+          user: (tweet.author && tweet.author.screen_name) || user,
+          authorName: (tweet.author && tweet.author.name) || user,
+          text: tweet.text || '',
+          items,
+        };
+      }
+
+      function triggerDownloadBlob(blob, filename) {
+        const a = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }
+
+      async function downloadViaServer(item, idx, format) {
+        const base = `${currentTweet.tweetId}_${idx}`;
+        const fps = fpsSelect.value;
+        const maxWidth = maxWidthSelect.value;
+        const url = `/api/download?url=${encodeURIComponent(item.url)}&format=${encodeURIComponent(format)}&name=${encodeURIComponent(base)}&fps=${fps}&maxWidth=${maxWidth}`;
+        const res = await fetch(url);
+        if (!res.ok) {
+          let errText = `HTTP ${res.status}`;
+          try {
+            const j = await res.json();
+            if (j.error) errText = j.error;
+          } catch {}
+          throw new Error(errText);
+        }
+        const blob = await res.blob();
+        const ext = format === 'photo' ? (blob.type.includes('png') ? 'png' : 'jpg') : format;
+        triggerDownloadBlob(blob, `${base}.${ext}`);
+      }
+
+      async function convertVideoUrlToGifInBrowser(videoUrl, targetFps, targetMaxWidth) {
+        const res = await fetch(videoUrl);
+        if (!res.ok) throw new Error(`下载视频失败 (HTTP ${res.status})`);
+        const blob = await res.blob();
+        const objUrl = URL.createObjectURL(blob);
+
+        try {
+          const video = document.createElement('video');
+          video.muted = true;
+          video.playsInline = true;
+          video.src = objUrl;
+          await new Promise((resolve, reject) => {
+            video.onloadedmetadata = resolve;
+            video.onerror = () => reject(new Error('浏览器无法解码该视频'));
+          });
+
+          const duration = Math.min(video.duration || 1, 20);
+          const fps = targetFps > 0 ? targetFps : (duration > 8 ? 10 : 15);
+          const maxW = targetMaxWidth > 0 ? targetMaxWidth : 480;
+          const scale = video.videoWidth > maxW ? maxW / video.videoWidth : 1;
+          const w = Math.max(16, Math.round(video.videoWidth * scale));
+          const h = Math.max(16, Math.round(video.videoHeight * scale));
+
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+          const frameCount = Math.max(1, Math.min(180, Math.round(duration * fps)));
+          const frames = [];
+          for (let i = 0; i < frameCount; i++) {
+            const t = (i / frameCount) * duration;
+            video.currentTime = Math.min(t, Math.max(0, video.duration - 0.02));
+            await new Promise((resolve) => {
+              video.onseeked = resolve;
+            });
+            ctx.drawImage(video, 0, 0, w, h);
+            frames.push(ctx.getImageData(0, 0, w, h).data);
+          }
+
+          const gifBytes = window.SimpleGifEncoder.encodeGif(frames, w, h, Math.round(100 / fps));
+          return new Blob([gifBytes], { type: 'image/gif' });
+        } finally {
+          URL.revokeObjectURL(objUrl);
+        }
+      }
+
+      async function downloadItem(item, idx, mode, btnEl) {
+        const origText = btnEl ? btnEl.textContent : '';
+        if (btnEl) {
+          btnEl.disabled = true;
+          btnEl.textContent = mode === 'gif' || mode === 'both' ? '正在转换并下载...' : '下载中...';
+        }
+        try {
+          const base = `${currentTweet.tweetId}_${idx}`;
+          if (item.kind === 'photo') {
+            if (isLocalServer) {
+              await downloadViaServer(item, idx, 'photo');
+            } else {
+              const r = await fetch(item.url);
+              triggerDownloadBlob(await r.blob(), `${base}.jpg`);
+            }
+            showStatus(`已下载第 ${idx} 张原图`, 'success');
+            return;
+          }
+
+          if (mode === 'mp4' || mode === 'both') {
+            if (isLocalServer) {
+              await downloadViaServer(item, idx, 'mp4');
+            } else {
+              const r = await fetch(item.url);
+              triggerDownloadBlob(await r.blob(), `${base}.mp4`);
+            }
+          }
+          if (mode === 'gif' || mode === 'both') {
+            if (isLocalServer) {
+              await downloadViaServer(item, idx, 'gif');
+            } else {
+              const gifBlob = await convertVideoUrlToGifInBrowser(
+                item.url,
+                Number(fpsSelect.value),
+                Number(maxWidthSelect.value)
+              );
+              triggerDownloadBlob(gifBlob, `${base}.gif`);
+            }
+          }
+          const label = mode === 'both' ? 'MP4 + GIF' : mode.toUpperCase();
+          showStatus(`第 ${idx} 项（${label}）下载完成！`, 'success');
+        } catch (err) {
+          showStatus(`下载失败：${err.message}`, 'error');
+        } finally {
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = origText;
+          }
+        }
+      }
+
+      async function downloadAll(mode, btnEl) {
+        if (!currentTweet || !currentTweet.items.length) return;
+        const origText = btnEl.textContent;
+        btnEl.disabled = true;
+        try {
+          for (let i = 0; i < currentTweet.items.length; i++) {
+            const item = currentTweet.items[i];
+            btnEl.textContent = `处理中 (${i + 1}/${currentTweet.items.length})...`;
+            await downloadItem(item, i + 1, item.kind === 'photo' ? 'photo' : mode, null);
+          }
+          showStatus(`全部 ${currentTweet.items.length} 项已下载完成！`, 'success');
+        } finally {
+          btnEl.disabled = false;
+          btnEl.textContent = origText;
+        }
+      }
+
+      function renderResults(data) {
+        currentTweet = data;
+        resultSection.style.display = 'block';
+        tweetTitle.textContent = `@${data.user} · 提取到 ${data.items.length} 个媒体`;
+        tweetText.textContent = data.text || `Tweet ID: ${data.tweetId}`;
+
+        batchActions.innerHTML = '';
+        const hasVideo = data.items.some((i) => i.kind !== 'photo');
+        if (data.items.length > 1) {
+          if (hasVideo) {
+            const bBoth = document.createElement('button');
+            bBoth.className = 'btn btn-both';
+            bBoth.textContent = `全部下载 (MP4 + GIF)`;
+            bBoth.onclick = () => downloadAll('both', bBoth);
+
+            const bGif = document.createElement('button');
+            bGif.className = 'btn btn-gif';
+            bGif.textContent = `全部下载 GIF`;
+            bGif.onclick = () => downloadAll('gif', bGif);
+
+            const bMp4 = document.createElement('button');
+            bMp4.className = 'btn btn-secondary';
+            bMp4.textContent = `全部下载 MP4`;
+            bMp4.onclick = () => downloadAll('mp4', bMp4);
+
+            batchActions.append(bBoth, bGif, bMp4);
+          } else {
+            const bAll = document.createElement('button');
+            bAll.className = 'btn';
+            bAll.textContent = `全部下载原图 (${data.items.length})`;
+            bAll.onclick = () => downloadAll('photo', bAll);
+            batchActions.append(bAll);
+          }
+        }
+
+        mediaGrid.innerHTML = '';
+        data.items.forEach((item, index) => {
+          const idx = index + 1;
+          const card = document.createElement('div');
+          card.className = 'card';
+
+          const previewSrc = isLocalServer
+            ? `/api/proxy?url=${encodeURIComponent(item.url)}`
+            : item.url;
+
+          const wrap = document.createElement('div');
+          wrap.className = 'media-wrap';
+          if (item.kind === 'photo') {
+            const img = document.createElement('img');
+            img.src = previewSrc;
+            img.alt = `Photo ${idx}`;
+            wrap.appendChild(img);
+          } else {
+            const video = document.createElement('video');
+            video.src = previewSrc;
+            video.controls = true;
+            video.loop = true;
+            video.muted = true;
+            video.autoplay = true;
+            video.playsInline = true;
+            wrap.appendChild(video);
+          }
+
+          const pill = document.createElement('span');
+          pill.className = 'kind-pill';
+          pill.textContent = `#${idx} ${item.kind === 'photo' ? 'PHOTO' : item.kind.toUpperCase()}`;
+          wrap.appendChild(pill);
+
+          const body = document.createElement('div');
+          body.className = 'card-body';
+
+          const meta = document.createElement('div');
+          meta.className = 'meta-row';
+          const resText = item.width > 0 ? `${item.width}×${item.height}` : '未知分辨率';
+          const durText = item.duration > 0 ? `${item.duration}s` : '';
+          meta.innerHTML = `<span>${resText}</span><span>${durText}</span>`;
+
+          const actions = document.createElement('div');
+          actions.className = 'actions';
+
+          if (item.kind === 'photo') {
+            const btnPhoto = document.createElement('button');
+            btnPhoto.className = 'btn btn-both';
+            btnPhoto.textContent = '下载原图';
+            btnPhoto.onclick = () => downloadItem(item, idx, 'photo', btnPhoto);
+            actions.appendChild(btnPhoto);
+          } else {
+            const btnMp4 = document.createElement('button');
+            btnMp4.className = 'btn btn-secondary';
+            btnMp4.textContent = '下载 MP4';
+            btnMp4.onclick = () => downloadItem(item, idx, 'mp4', btnMp4);
+
+            const btnGif = document.createElement('button');
+            btnGif.className = 'btn btn-gif';
+            btnGif.textContent = '下载 GIF';
+            btnGif.onclick = () => downloadItem(item, idx, 'gif', btnGif);
+
+            const btnBoth = document.createElement('button');
+            btnBoth.className = 'btn btn-both';
+            btnBoth.textContent = 'MP4 + GIF 都下载';
+            btnBoth.onclick = () => downloadItem(item, idx, 'both', btnBoth);
+
+            actions.append(btnMp4, btnGif, btnBoth);
+          }
+
+          body.append(meta, actions);
+          card.append(wrap, body);
+          mediaGrid.appendChild(card);
+        });
+      }
+
+      async function handleExtract() {
+        const raw = urlInput.value.trim();
+        const parsed = parseXUrl(raw);
+        if (!parsed) {
+          showStatus('请输入有效的 X / Twitter 推文链接，例如 https://x.com/user/status/1234567890', 'error');
+          return;
+        }
+
+        extractBtn.disabled = true;
+        extractBtn.textContent = '提取中...';
+        showStatus('正在提取推文媒体信息...', 'info');
+
+        try {
+          let data;
+          if (isLocalServer) {
+            const res = await fetch('/api/extract', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url: raw }),
+            });
+            data = await res.json();
+            if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          } else {
+            data = await extractStatic(parsed.user, parsed.tweetId);
+          }
+
+          renderResults(data);
+          showStatus(`提取成功！共找到 ${data.items.length} 个媒体（来源：${data.sourceApi}）`, 'success');
+        } catch (err) {
+          showStatus(`提取失败：${err.message}`, 'error');
+        } finally {
+          extractBtn.disabled = false;
+          extractBtn.textContent = '立即提取';
+        }
+      }
+
+      pasteBtn.addEventListener('click', async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            urlInput.value = text.trim();
+            if (parseXUrl(text)) handleExtract();
+          }
+        } catch {
+          urlInput.focus();
+          showStatus('请直接按 Ctrl+V 粘贴链接', 'info');
+        }
+      });
+
+      extractBtn.addEventListener('click', handleExtract);
+      urlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleExtract();
+      });
+
+      // Auto-extract if ?url=... is passed in query string
+      detectMode().then(() => {
+        const qUrl = new URLSearchParams(window.location.search).get('url');
+        if (qUrl) {
+          urlInput.value = qUrl;
+          handleExtract();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
