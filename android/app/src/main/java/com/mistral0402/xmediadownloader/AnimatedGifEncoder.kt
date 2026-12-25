@@ -8,22 +8,21 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * Studio-quality pure-Kotlin GIF89a animated GIF encoder (zero native/JNI dependencies).
+ * Studio-quality pure-Kotlin GIF89a animated GIF encoder (v2.2.0).
  *
- * Quality pipeline (matches FFmpeg palettegen + paletteuse=dither=bayer:bayer_scale=3):
+ * Quality pipeline (matches FFmpeg palettegen + paletteuse=dither=bayer):
  *   1. Exact 8-bit averaged RGB555 histogram collected across video frames.
- *   2. Perceptually weighted Median-Cut quantization -> 255 custom colors tailored
- *      to the video (+ index 255 reserved for inter-frame diff transparency).
- *   3. 32 KB perceptual RGB555 -> palette LUT for O(1) pixel mapping.
- *   4. Subtle 4x4 Bayer ordered dithering (smooth gradients, zero inter-frame flicker).
- *   5. Inter-frame diff transparency + tight dirty-rectangle cropping + fast hash-table LZW.
+ *   2. Perceptually weighted Median-Cut + 2-iteration K-Means centroid refinement -> 255 colors.
+ *   3. On-demand memoized 18-bit RGB666 perceptual LUT (64x64x64, +/-2 precision) for crisp edges.
+ *   4. Subtle 4x4 Bayer ordered dithering (default strength 5, zero inter-frame flicker).
+ *   5. Inter-frame diff transparency + tight dirty-rectangle cropping + hash-table LZW.
  */
 class AnimatedGifEncoder(
     private val out: OutputStream,
     private val width: Int,
     private val height: Int,
     private val loopCount: Int = 0,
-    private val ditherStrength: Float = 6.0f
+    private val ditherStrength: Float = 5.0f
 ) {
     private val histCounts = IntArray(32768)
     private val histR = LongArray(32768)
@@ -33,15 +32,14 @@ class AnimatedGifEncoder(
 
     private var palette = ByteArray(256 * 3)
     private var colorCount = 255
-    private var lut = ByteArray(32768)
+    private val pr = IntArray(256)
+    private val pg = IntArray(256)
+    private val pb = IntArray(256)
+    private val rgb666Cache = ShortArray(262144) { -1 }
     private var paletteBuilt = false
     private var started = false
     private var prevIndices: ByteArray? = null
 
-    /**
-     * Pass 1: Feed representative frames (at any resolution) to build an exact
-     * per-video 255-color adaptive palette before calling [start] / [addFrame].
-     */
     fun collectPixels(argbPixels: IntArray, stride: Int = 1) {
         val step = max(1, stride)
         var i = 0
@@ -60,17 +58,19 @@ class AnimatedGifEncoder(
         hasCollectedHistogram = true
     }
 
-    /**
-     * Finalize the adaptive palette and perceptual LUT from collected histogram samples.
-     */
     fun preparePalette() {
         if (paletteBuilt) return
         if (hasCollectedHistogram) {
-            buildMedianCutPalette()
+            buildAdaptivePalette()
         } else {
             buildFallbackPalette()
         }
-        buildLut()
+        for (i in 0 until colorCount) {
+            pr[i] = palette[i * 3].toInt() and 0xFF
+            pg[i] = palette[i * 3 + 1].toInt() and 0xFF
+            pb[i] = palette[i * 3 + 2].toInt() and 0xFF
+        }
+        rgb666Cache.fill(-1)
         paletteBuilt = true
     }
 
@@ -79,16 +79,14 @@ class AnimatedGifEncoder(
         if (!paletteBuilt) preparePalette()
         started = true
 
-        // Header: GIF89a
         out.write(byteArrayOf('G'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), '8'.code.toByte(), '9'.code.toByte(), 'a'.code.toByte()))
         writeShort(out, width)
         writeShort(out, height)
-        out.write(0xF7) // Global Color Table (256 entries)
+        out.write(0xF7)
         out.write(0x00)
         out.write(0x00)
         out.write(palette)
 
-        // NETSCAPE 2.0 Application Extension (looping)
         out.write(
             byteArrayOf(
                 0x21, 0xFF.toByte(), 0x0B,
@@ -103,9 +101,6 @@ class AnimatedGifEncoder(
         )
     }
 
-    /**
-     * Pass 2: Encode one ARGB_8888 frame (`IntArray` of length `width * height`).
-     */
     fun addFrame(argbPixels: IntArray, delayCentiseconds: Int) {
         require(argbPixels.size == width * height) {
             "Expected ${width * height} pixels, got ${argbPixels.size}"
@@ -168,12 +163,10 @@ class AnimatedGifEncoder(
         val cropW = maxX - minX + 1
         val cropH = maxY - minY + 1
 
-        // Graphic Control Extension
         out.write(byteArrayOf(0x21, 0xF9.toByte(), 0x04, if (useTrans) 0x05 else 0x04))
         writeShort(out, delay)
         out.write(byteArrayOf(if (useTrans) TRANSPARENT_INDEX.toByte() else 0x00, 0x00))
 
-        // Image Descriptor
         out.write(0x2C)
         writeShort(out, minX)
         writeShort(out, minY)
@@ -195,7 +188,7 @@ class AnimatedGifEncoder(
 
     private class ColorBox(val entries: List<ColorEntry>) {
         val total: Long
-        val channel: Int // 0=R, 1=G, 2=B
+        val channel: Int
         val maxSpan: Double
         val priority: Double
 
@@ -223,11 +216,11 @@ class AnimatedGifEncoder(
                 rSpan >= bSpan -> 0
                 else -> 2
             }
-            priority = maxSpan * total.toDouble().pow(0.38)
+            priority = maxSpan * total.toDouble().pow(0.36)
         }
     }
 
-    private fun buildMedianCutPalette() {
+    private fun buildAdaptivePalette() {
         val entries = ArrayList<ColorEntry>(2048)
         for (i in 0 until 32768) {
             val c = histCounts[i]
@@ -289,6 +282,10 @@ class AnimatedGifEncoder(
         }
 
         colorCount = min(maxColors, boxes.size)
+        val cr = DoubleArray(colorCount)
+        val cg = DoubleArray(colorCount)
+        val cb = DoubleArray(colorCount)
+
         for (i in 0 until colorCount) {
             var rSum = 0.0; var gSum = 0.0; var bSum = 0.0; var wSum = 0.0
             for (e in boxes[i].entries) {
@@ -298,9 +295,51 @@ class AnimatedGifEncoder(
                 bSum += e.b * w
                 wSum += w
             }
-            palette[i * 3] = (rSum / wSum).roundToInt().coerceIn(0, 255).toByte()
-            palette[i * 3 + 1] = (gSum / wSum).roundToInt().coerceIn(0, 255).toByte()
-            palette[i * 3 + 2] = (bSum / wSum).roundToInt().coerceIn(0, 255).toByte()
+            cr[i] = rSum / wSum
+            cg[i] = gSum / wSum
+            cb[i] = bSum / wSum
+        }
+
+        // 2 iterations of weighted K-Means centroid refinement
+        val accR = DoubleArray(colorCount)
+        val accG = DoubleArray(colorCount)
+        val accB = DoubleArray(colorCount)
+        val accW = DoubleArray(colorCount)
+
+        for (iter in 0 until 2) {
+            accR.fill(0.0); accG.fill(0.0); accB.fill(0.0); accW.fill(0.0)
+            for (e in entries) {
+                var best = 0
+                var bestDist = Double.MAX_VALUE
+                for (c in 0 until colorCount) {
+                    val dr = e.r - cr[c]
+                    val dg = e.g - cg[c]
+                    val db = e.b - cb[c]
+                    val dist = dr * dr * 2.0 + dg * dg * 4.0 + db * db * 3.0
+                    if (dist < bestDist) {
+                        bestDist = dist
+                        best = c
+                    }
+                }
+                val w = e.count.toDouble()
+                accR[best] += e.r * w
+                accG[best] += e.g * w
+                accB[best] += e.b * w
+                accW[best] += w
+            }
+            for (c in 0 until colorCount) {
+                if (accW[c] > 0.0) {
+                    cr[c] = accR[c] / accW[c]
+                    cg[c] = accG[c] / accW[c]
+                    cb[c] = accB[c] / accW[c]
+                }
+            }
+        }
+
+        for (i in 0 until colorCount) {
+            palette[i * 3] = cr[i].roundToInt().coerceIn(0, 255).toByte()
+            palette[i * 3 + 1] = cg[i].roundToInt().coerceIn(0, 255).toByte()
+            palette[i * 3 + 2] = cb[i].roundToInt().coerceIn(0, 255).toByte()
         }
     }
 
@@ -325,37 +364,6 @@ class AnimatedGifEncoder(
         colorCount = 255
     }
 
-    private fun buildLut() {
-        val pr = IntArray(colorCount) { palette[it * 3].toInt() and 0xFF }
-        val pg = IntArray(colorCount) { palette[it * 3 + 1].toInt() and 0xFF }
-        val pb = IntArray(colorCount) { palette[it * 3 + 2].toInt() and 0xFF }
-
-        var idx = 0
-        for (r5 in 0 until 32) {
-            val r = (r5 shl 3) or (r5 ushr 2)
-            for (g5 in 0 until 32) {
-                val g = (g5 shl 3) or (g5 ushr 2)
-                for (b5 in 0 until 32) {
-                    val b = (b5 shl 3) or (b5 ushr 2)
-                    var best = 0
-                    var bestDist = Int.MAX_VALUE
-                    for (c in 0 until colorCount) {
-                        val dr = r - pr[c]
-                        val dg = g - pg[c]
-                        val db = b - pb[c]
-                        val dist = (dr * dr * 2) + (dg * dg * 4) + (db * db * 3)
-                        if (dist < bestDist) {
-                            bestDist = dist
-                            best = c
-                            if (dist == 0) break
-                        }
-                    }
-                    lut[idx++] = best.toByte()
-                }
-            }
-        }
-    }
-
     private fun mapFrameWithBayer(argb: IntArray): ByteArray {
         val indices = ByteArray(width * height)
         var p = 0
@@ -367,7 +375,32 @@ class AnimatedGifEncoder(
                 val r = (((px ushr 16) and 0xFF) + d + 0.5f).toInt().coerceIn(0, 255)
                 val g = (((px ushr 8) and 0xFF) + d + 0.5f).toInt().coerceIn(0, 255)
                 val b = ((px and 0xFF) + d + 0.5f).toInt().coerceIn(0, 255)
-                indices[p++] = lut[((r ushr 3) shl 10) or ((g ushr 3) shl 5) or (b ushr 3)]
+
+                val r6 = r ushr 2
+                val g6 = g ushr 2
+                val b6 = b ushr 2
+                val key = (r6 shl 12) or (g6 shl 6) or b6
+                var best = rgb666Cache[key].toInt()
+                if (best == -1) {
+                    val rq = (r6 shl 2) or (r6 ushr 4)
+                    val gq = (g6 shl 2) or (g6 ushr 4)
+                    val bq = (b6 shl 2) or (b6 ushr 4)
+                    var bestDist = Int.MAX_VALUE
+                    best = 0
+                    for (c in 0 until colorCount) {
+                        val dr = rq - pr[c]
+                        val dg = gq - pg[c]
+                        val db = bq - pb[c]
+                        val dist = (dr * dr * 2) + (dg * dg * 4) + (db * db * 3)
+                        if (dist < bestDist) {
+                            bestDist = dist
+                            best = c
+                            if (dist == 0) break
+                        }
+                    }
+                    rgb666Cache[key] = best.toShort()
+                }
+                indices[p++] = best.toByte()
             }
         }
         return indices

@@ -63,10 +63,10 @@ object AndroidGifConverter {
                 encoder.preparePalette()
                 encoder.start()
 
-                // Pass 2: Full-resolution streaming encode with custom 255-color palette & Bayer dithering
+                // Pass 2: Midpoint-aligned streaming encode (prevents end-of-loop hitch)
                 val pixels = IntArray(outW * outH)
                 for (i in 0 until frameCount) {
-                    val timeUs = if (frameCount == 1) 0L else (i * effectiveDurationMs * 1000L) / frameCount
+                    val timeUs = if (frameCount == 1) 0L else (((i + 0.5) / frameCount) * effectiveDurationMs * 1000.0).toLong()
                     val bmp = extractScaledFrame(retriever, timeUs, outW, outH) ?: continue
                     bmp.getPixels(pixels, 0, outW, 0, 0, outW, outH)
                     bmp.recycle()
