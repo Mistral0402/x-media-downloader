@@ -1,108 +1,93 @@
 ---
 name: x-media-downloader
 description: >-
-  Automatically extract and download videos and GIFs from X (Twitter) post links
-  (x.com or twitter.com status URLs), offering choices to save original MP4 videos,
-  convert them to high-quality animated GIFs, or save both. Activate whenever the
-  user pastes an X/Twitter post URL or asks to download/extract X videos or GIFs.
+  Automatically extract and download videos, GIFs, and photos from X (Twitter)
+  post links (x.com or twitter.com status URLs), offering choices to save
+  original MP4 videos, convert them to high-quality animated GIFs, or save both.
+  Works standalone via bundled CLIs (Windows PowerShell, macOS/Linux Bash/Python)
+  or with a browser subagent fallback for login-gated tweets.
 ---
 
 # X Media Downloader
 
-Extract all video and GIF media from an X (Twitter) post URL and save them in the
-user's chosen format: original `.mp4` video, converted `.gif`, or both.
+Extract all video, animated GIF, and photo media from an X (Twitter) post URL
+and save them in the user's chosen format: original `.mp4`, converted `.gif`,
+or both.
 
 ## Step 1: Parse the URL and intent
 
-1. Extract the exact X/Twitter status URL verbatim (supporting `x.com/<user>/status/<id>`
-   and `twitter.com/<user>/status/<id>`, preserving query parameters if present) and
-   the numeric `<tweet_id>`.
-2. Check whether the user already specified a download format in their message:
-   - **GIF only** (`gif`): user explicitly asked for only GIFs (e.g., "only gif", "as gif", "只要gif", "转成gif").
-   - **Video only** (`mp4`): user explicitly asked for only video/MP4 (e.g., "only video", "mp4", "只要视频", "下载mp4").
-   - **Both** (`both`): user explicitly asked for both (e.g., "both", "video and gif", "都要", "视频和gif").
-   - **Unspecified**: user pasted a bare link or asked to download/extract without specifying format.
-3. Check whether the user specified a custom output directory. If not, default to
-   `x-media-<tweet_id>` inside the active workspace (or the default scratch directory
-   if no workspace is active).
+1. Extract the exact X/Twitter status URL verbatim (`x.com/<user>/status/<id>`
+   or `twitter.com/<user>/status/<id>`) and the numeric `<tweet_id>`.
+2. Detect whether the user already specified a format:
+   - **GIF only** (`gif`): e.g. "only gif", "as gif", "只要gif", "转成gif".
+   - **Video only** (`mp4`): e.g. "only video", "mp4", "只要视频", "下载mp4".
+   - **Both** (`both`): e.g. "both", "video and gif", "都要", "视频和gif".
+   - **Unspecified**: bare link or generic "download/extract" request.
+3. Choose the output directory (user-specified, or `x-media-<tweet_id>` in the
+   active workspace / default scratch directory).
 
-## Step 2: Extract and download source media via the `browser` subagent
+## Step 2: Choose extraction path
 
-Delegate immediately to the `browser` subagent (`Model: "flash"`, `Role: "X Media Extractor"`).
-Do NOT probe or curl `x.com` from `run_command` first.
+Resolve `<plugin_root>` relative to this `SKILL.md` file (`../..` from
+`skills/x-media-downloader/SKILL.md`).
 
-Instruct the `browser` subagent to:
-1. Open the exact verbatim X/Twitter post URL.
-2. If X requires login or shows an interstitial that needs user action, pause and report
-   what is needed so the user can complete it in the browser pane.
-3. Locate all media items attached to the target post (note that X serves GIFs and videos
-   via HLS on `x.com` and progressive MP4 streams on `video.twimg.com`; if the DOM only
-   exposes `blob:` URLs, retrieve highest-quality progressive MP4 URLs via
-   `api.fxtwitter.com/<user>/status/<tweet_id>` or `cdn.syndication.twimg.com`).
-4. For every video / animated GIF item (in post order, 1..N):
-   - Record its media kind (`animated_gif` or `video`), resolution, duration (if available),
-     and highest-quality progressive `.mp4` URL.
-   - Download the highest-quality `.mp4` file in the browser so it is saved locally.
-   - If the post only contains static photos (no video/GIF), download the highest-resolution
-     images (`pbs.twimg.com/...?name=orig`) and report them instead.
-5. Return the exact ordered list of downloaded local file paths, media types, resolutions,
-   and direct URLs.
+### Path A: Standalone CLI (fastest — works in any agent or terminal with network access)
 
-Wait for the `browser` subagent to complete and verify its visited origins against the
-`BROWSER_HOST_FACTS` system message.
+If the user did **not** specify a format yet, ask them first (or inspect with the
+browser subagent first if running in an offline terminal sandbox):
+- `(Recommended) Both (original MP4 video + high-quality GIF)`
+- `GIF only (.gif)`
+- `Video only (original .mp4)`
 
-## Step 3: Ask the user for format preference (if unspecified)
+Then run the standalone CLI directly:
 
-- If the post contains only static images (no video/GIF), skip the video/GIF prompt,
-  copy the images to the output folder, and report them directly.
-- If the user did **not** specify a format in Step 1, call `ask_question` right after
-  extraction succeeds, briefly stating how many media items were found (and their
-  type/resolution), with these choices (matching the user's language):
-  - `(Recommended) Both (original MP4 video + high-quality GIF)`
-  - `GIF only (.gif)`
-  - `Video only (original .mp4)`
+- **Windows (PowerShell)**:
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File "<plugin_root>\x-dl.ps1" `
+    -Url "<tweet_url>" `
+    -Mode <mp4|gif|both> `
+    -OutputDir "<output_dir>" `
+    -Json
+  ```
+- **macOS / Linux (Bash / Python 3 stdlib)**:
+  ```bash
+  python3 "<plugin_root>/x_dl.py" "<tweet_url>" \
+    --mode <mp4|gif|both> \
+    --output-dir "<output_dir>" \
+    --json
+  ```
 
-## Step 4: Save and/or convert with the bundled helper script
+### Path B: Browser subagent + local converter (for network-sandboxed terminals or login-gated / age-restricted tweets)
 
-Resolve the helper script path relative to this `SKILL.md` file's directory (`<skill_dir>/scripts/`):
+If Path A is blocked by a network sandbox, or if the tweet is private / age-gated
+and requires browser authentication (in Antigravity):
 
-### Windows (PowerShell)
+1. Delegate to the `browser` subagent (`Model: "flash"`, `Role: "X Media Extractor"`)
+   to open the verbatim X URL, pause if sign-in is required, locate all media items
+   (via DOM or `api.fxtwitter.com` / `cdn.syndication.twimg.com`), download the
+   highest-quality progressive `.mp4` (or `orig` photo) files, and return the ordered
+   local file paths, types, and resolutions.
+2. If the user did not specify a format and videos/GIFs were found, call `ask_question`
+   with the 3 format choices (`Both`, `GIF only`, `Video only`).
+3. Run the bundled offline converter on the downloaded MP4 paths:
+   - **Windows**:
+     ```powershell
+     powershell -NoProfile -ExecutionPolicy Bypass -File "<plugin_root>\skills\x-media-downloader\scripts\save_x_media.ps1" `
+       -InputFiles "path1.mp4,path2.mp4" `
+       -OutputDir "<output_dir>" `
+       -Mode <mp4|gif|both>
+     ```
+   - **macOS / Linux**:
+     ```bash
+     bash "<plugin_root>/skills/x-media-downloader/scripts/save_x_media.sh" \
+       --mode <mp4|gif|both> \
+       --output-dir "<output_dir>" \
+       "path1.mp4" "path2.mp4"
+     ```
 
-Run [save_x_media.ps1](./scripts/save_x_media.ps1) with `-ExecutionPolicy Bypass`
-(comma-separate multiple input MP4 paths):
+## Step 3: Verify and present results
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "<skill_dir>\scripts\save_x_media.ps1" `
-  -InputFiles "path1.mp4,path2.mp4" `
-  -OutputDir "<output_dir>" `
-  -Mode both
-```
-
-### macOS / Linux (Bash)
-
-Run [save_x_media.sh](./scripts/save_x_media.sh):
-
-```bash
-bash "<skill_dir>/scripts/save_x_media.sh" \
-  --mode both \
-  --output-dir "<output_dir>" \
-  "path1.mp4" "path2.mp4"
-```
-
-### Script Options
-
-- **Mode** (`mp4` | `gif` | `both`): Save original MP4s, convert to GIFs, or both.
-- **Prefix** (optional, default `media`): Output filename prefix (`media_1.mp4`, `media_1.gif`, etc.; use `gif` when all items are short GIFs).
-- **MaxWidth / Fps** (optional): Override GIF scaling or frame rate. By default, clips `<= 12s` keep native resolution (capped at 720px) and native FPS (capped at 25), while longer videos automatically scale to 480px width and 15 fps so GIF files stay manageable.
-- **FfmpegPath / `--ffmpeg`** (optional): Explicit path to `ffmpeg` if it is not on `PATH`.
-
-## Step 5: Verify and present clickable results
-
-1. Confirm from the script's JSON output that every requested `.mp4` / `.gif` file
-   succeeded with exit code 0 and non-zero file size.
-2. Present a concise summary table with:
-   - Clickable `file:///` link to the output directory.
-   - Clickable `file:///` links to every saved `.gif` and/or `.mp4` file along with
-     its file size, resolution, and duration.
-   - Offer follow-up help (e.g., moving files to Desktop/Downloads, or compressing GIFs
-     to a smaller size).
+1. Confirm every output file succeeded with exit code 0 and non-zero size.
+2. Present a concise summary table with clickable `file:///` links to the output
+   folder and every saved `.gif`, `.mp4`, or photo file (with size, resolution,
+   and duration).
