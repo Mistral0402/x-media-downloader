@@ -1,138 +1,137 @@
-<p align="center">
-  <img src="assets/logo.svg" alt="X Media Downloader Logo" width="96" height="96" />
-</p>
+<div align="center">
+  <img src="assets/logo.svg" alt="X Media Downloader Logo" width="88" height="88" />
+  <h1>X Media Downloader</h1>
+  <p>
+    <strong>全平台 X（Twitter）视频、动图与原图一键下载工具</strong><br />
+    在线网页版 · 原生 Android APK · 零依赖命令行 · AI Agent 插件
+  </p>
 
-<h1 align="center">X Media Downloader</h1>
+  <p>
+    <a href="https://mistral0402.github.io/x-media-downloader/"><img src="https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E7%BD%91%E9%A1%B5%E7%89%88-%E4%B8%80%E9%94%AE%E6%89%93%E5%BC%80-0ea5e9?style=for-the-badge&logo=googlechrome&logoColor=white" alt="一键打开在线网页版" /></a>
+    <a href="https://github.com/Mistral0402/x-media-downloader/releases/latest"><img src="https://img.shields.io/badge/Android%20APK-%E7%AB%8B%E5%8D%B3%E4%B8%8B%E8%BD%BD-10b981?style=for-the-badge&logo=android&logoColor=white" alt="下载手机端 APK" /></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-6366f1?style=for-the-badge" alt="MIT License" /></a>
+  </p>
 
-<p align="center">
-  全平台 <strong>X（Twitter）视频、动图与原图下载工具</strong>：
-  <strong>电脑端网页版</strong> · <strong>手机端 Android APK</strong> · <strong>独立命令行工具</strong> · <strong>AI Agent 插件</strong>。
-  粘贴或分享 X 推文链接，一键选择下载原版 MP4、高清 GIF，或两者都下载。
-</p>
-
-<p align="center">
-  <a href="./README.md">English</a> | <strong>简体中文</strong>
-</p>
-
-<p align="center">
-  <a href="https://mistral0402.github.io/x-media-downloader/" target="_blank"><strong>🚀 一键打开在线网页版（免安装直接用）</strong></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/Mistral0402/x-media-downloader/releases/latest"><strong>📱 下载手机端 Android APK</strong></a>
-</p>
+  <p>
+    <a href="./README.md">English</a> &nbsp;|&nbsp; <strong>简体中文</strong>
+  </p>
+</div>
 
 ---
 
-## 1. 网页版（支持一键在线打开 / 本地 FFmpeg 模式）
+## 全平台使用方式一览
 
-### 方式 A：免安装，一键打开在线网页版（推荐）
-
-直接点击下面链接在新页面打开即可使用（电脑与手机浏览器通用）：
-
-👉 **https://mistral0402.github.io/x-media-downloader/**
-
-- 纯浏览器运行，支持视频循环预览、原版 `.mp4` 下载与浏览器端直接转 `.gif` 动图
-
-### 方式 B：电脑本地启动（可选，使用 FFmpeg 高清引擎）
-
-如需使用本地 FFmpeg 两阶段调色板生成更高画质的 GIF（Node.js 18+，无需 `npm install`，自动识别系统代理）：
-
-- **Windows**：直接双击 `start-web.bat`（或在终端运行 `node web/server.js --open`）
-- **macOS / Linux**：运行 `./start-web.sh`（或 `node web/server.js --open`）
-
-启动后会自动在浏览器打开 `http://127.0.0.1:8765`（需先运行上面的启动脚本，否则本地端口未开启无法访问）：
-- 粘贴推文链接自动提取多动图、多视频和高清原图
-- 网页内实时循环预览每一项视频/动图
-- 支持单条下载或一键批量 **全部下载 MP4** / **全部下载 GIF** / **全部下载 MP4 + GIF**
-- 可自定义 GIF 宽度（720px / 480px / 320px）与帧率（25 / 15 / 10 fps）
-- 同时兼容纯静态托管模式（内置纯 JS GIF 编码器）
+| 使用形态 | 适用场景 | 需要安装？ | GIF 画质引擎 | 快速入口 |
+| :--- | :--- | :---: | :--- | :--- |
+| **🌐 在线网页版** | 电脑 & 手机浏览器即开即用 | **免安装** | 自研 K-Means + RGB666 + Bayer 抖动 | [一键打开网页版 →](https://mistral0402.github.io/x-media-downloader/) |
+| **📱 手机端 APK** | 在 X App 里直接点「分享」下载 | 安装 APK（~4.6 MB） | 端上纯 Kotlin（K-Means + RGB666） | [下载 v2.2.0 APK →](https://github.com/Mistral0402/x-media-downloader/releases/latest) |
+| **💻 本地网页 / CLI** | 批量下载 & 本地 FFmpeg | Node 18+ 或系统自带终端 | 本地 FFmpeg 双阶段调色板 | `start-web.bat` / `x-dl.ps1` |
+| **🤖 AI 插件** | Antigravity / Claude Code / Cursor | 克隆到插件目录 | 粘贴 X 链接自动提取 | `plugin.json` + `SKILL.md` |
 
 ---
 
-## 2. 手机端 Android APK（原生 Kotlin 应用）
+## 核心亮点
 
-超轻量原生安卓客户端（约 4.6 MB，支持 Android 7.0 – 15，Material 3 深色界面）：
-
-- **X App 直接分享下载**：在手机 X App 中点击 **分享 -> X 动图视频下载**，自动打开并提取全部媒体
-- **一键粘贴提取**：支持剪贴板粘贴与回车快速提取
-- **手机端离线转 GIF**：使用 Android 原生 `MediaMetadataRetriever` + 纯 Kotlin GIF89a 编码器，无需额外安装任何插件或 FFmpeg，并支持高清 / 均衡 / 表情包三档清晰度
-- **直接保存到手机相册**：MP4 保存到 `Movies/XMediaDownloader/`，GIF 与原图保存到 `Pictures/XMediaDownloader/`，相册与微信表情可直接读取
-- **自动中英双语界面**：中文手机自动显示为「X 动图视频下载」
-
-### 下载安装 APK
-
-前往 [GitHub Releases](https://github.com/Mistral0402/x-media-downloader/releases/latest) 页面直接下载最新版 `x-media-downloader-v2.1.0.apk` 安装到手机即可。
-
-### 本地自行编译
-
-```bash
-cd android
-gradle testReleaseUnitTest assembleRelease
-```
-
-*(同时配置了 `.github/workflows/build-android.yml`，推送代码到 GitHub 会自动在云端运行测试并打包 APK。)*
+- **高还原 GIF 引擎（v2.2.0）**：采用两阶段 Median-Cut + K-Means 255 色专属调色板、18-bit RGB666 精确色彩查找、4×4 Bayer 有序抖动与帧间透明差分压缩——渐变平滑无色块、边缘清晰锐利、体积仅约 1 MB。
+- **原速丝滑流畅度**：短动图自动通过浏览器原生逐帧捕获（`requestVideoFrameCallback`）保留原始帧间隔，配合中点对齐采样消除循环卡顿。
+- **格式随心选**：支持单独下载原版 `.mp4`、高清 `.gif`，或 **MP4 + GIF 同时下载**；纯图推文自动提取 `orig` 原图。
+- **零第三方包依赖**：无需 `npm install`、无需 `pip install`，纯标准库开箱即用。
 
 ---
 
-## 3. 独立命令行工具（零依赖）
+## 快速开始
 
-### Windows（PowerShell）
+### 🌐 1. 在线网页版（免安装，一键打开）
 
+直接点击打开 **[https://mistral0402.github.io/x-media-downloader/](https://mistral0402.github.io/x-media-downloader/)**：
+1. 粘贴 X / Twitter 推文链接，点击 **立即提取**；
+2. 网页内实时循环预览全部视频、动图与原图；
+3. 按需点击 **下载 MP4**、**下载 GIF**、**MP4 + GIF 都下载** 或一键批量下载。
+
+### 📱 2. 手机端 Android APK（支持 Android 7.0 – 15）
+
+1. 前往 [Releases](https://github.com/Mistral0402/x-media-downloader/releases/latest) 下载 **`x-media-downloader-v2.2.0.apk`** 并安装；
+2. 在手机 **X App** 中点击 **分享 → X 动图视频下载**（或复制链接后打开粘贴）；
+3. 选择 **下载 MP4** / **下载 GIF** / **都下载**，文件自动保存到手机相册（`Movies/XMediaDownloader` 与 `Pictures/XMediaDownloader`）。
+
+### 💻 3. 电脑本地网页版 & 独立命令行
+
+<details>
+<summary><strong>点击展开本地服务与命令行用法</strong></summary>
+
+**本地网页版（调用本机 FFmpeg，自动识别 Windows 系统代理）：**
 ```powershell
-# 交互式选择：1. 都下载 / 2. 仅 GIF / 3. 仅 MP4
-powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/用户名/status/推文ID"
-
-# 直接指定格式一步下载
-powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/用户名/status/推文ID" -Mode gif
+# Windows：双击 start-web.bat 或终端运行
+node web/server.js --open
+```
+```bash
+# macOS / Linux
+./start-web.sh
 ```
 
-### macOS / Linux / Python 3（仅用标准库）
-
+**独立命令行：**
+```powershell
+# Windows PowerShell（不填 -Mode 时自动弹出 1/2/3 格式菜单）
+powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/用户名/status/推文ID" -Mode both
+```
 ```bash
+# macOS / Linux / Python 3 标准库
 ./x-dl.sh "https://x.com/用户名/status/推文ID"
-# 或
-python3 x_dl.py "https://x.com/用户名/status/推文ID" --mode both -o ./downloads
+python3 x_dl.py "https://x.com/用户名/status/推文ID" --mode gif -o ./downloads
 ```
 
-> **FFmpeg 说明**：电脑端只下载原版 `.mp4` 或原图无需安装任何依赖；如需转 `.gif`，安装 FFmpeg 即可（Windows：`winget install Gyan.FFmpeg`，macOS：`brew install ffmpeg`，Linux：`sudo apt install ffmpeg`）。手机端 APK 内置端上编码器，无需安装 FFmpeg。
+</details>
 
----
+### 🤖 4. Antigravity 插件与其他 AI Agent
 
-## 4. Antigravity 插件与其他 AI Agent
-
-克隆到 Antigravity 全局插件目录即可：
+<details>
+<summary><strong>点击展开 AI 插件安装命令</strong></summary>
 
 ```powershell
-# Windows
+# Windows（PowerShell）
 git clone https://github.com/Mistral0402/x-media-downloader.git "$env:USERPROFILE\.gemini\config\plugins\x-media-downloader"
 ```
-
 ```bash
 # macOS / Linux
 git clone https://github.com/Mistral0402/x-media-downloader.git ~/.gemini/config/plugins/x-media-downloader
 ```
 
-安装后在对话中直接粘贴 X 链接即可自动触发提取（遇到需登录的私密推文会自动回退浏览器登录态提取）。同时也支持 Claude Code / Cursor / Codex 作为标准 Skill 使用。
+安装后在对话中直接粘贴 `https://x.com/.../status/...` 链接即可自动触发提取（需登录的私密推文会自动回退浏览器提取）。
+
+</details>
 
 ---
 
-## 项目结构
+<details>
+<summary><strong>📁 项目结构与源码编译</strong></summary>
 
 ```text
 x-media-downloader/
 ├── web/
-│   ├── server.js                          # 零依赖 Node.js 后端（自动代理 + FFmpeg GIF 引擎）
+│   ├── server.js                          # 零依赖 Node.js 本地服务（自动代理 + FFmpeg）
 │   └── public/
-│       ├── index.html                     # 电脑端网页界面（支持本地服务与静态模式）
-│       └── gif-encoder.js                 # 静态模式纯 JS GIF89a 编码器
-├── start-web.bat / start-web.sh           # 一键启动电脑端网页脚本
-├── android/                               # 原生 Kotlin Android Studio / Gradle 工程（APK 源码）
-├── .github/workflows/build-android.yml    # GitHub Actions 自动编译测试 APK 工作流
+│       ├── index.html                     # 在线与本地共用网页界面
+│       ├── gif-encoder.js                 # 自研高画质 GIF89a 编码器（K-Means + RGB666 + Bayer）
+│       └── logo.svg                       # 网页图标
+├── start-web.bat / start-web.sh           # 一键启动本地网页脚本
+├── android/                               # 原生 Kotlin Android 工程（Material 3 + MediaStore）
+├── .github/workflows/
+│   ├── deploy-pages.yml                   # 自动部署 web/public 到 GitHub Pages
+│   └── build-android.yml                  # 自动测试并打包 Android APK
 ├── x-dl.ps1 / x-dl.sh / x_dl.py           # 零依赖跨平台命令行工具
 ├── plugin.json                            # Antigravity 插件清单
 ├── rules/AGENTS.md                        # AI Agent 自动触发规则
-└── skills/x-media-downloader/             # AI Agent 技能文档与离线转换辅助脚本
+└── skills/x-media-downloader/             # AI Agent 技能与离线转换辅助脚本
 ```
+
+本地自行编译 APK（需要 JDK 17 与 Android SDK 34）：
+```bash
+cd android
+gradle testReleaseUnitTest assembleRelease
+```
+
+</details>
 
 ## 开源协议
 
-[MIT](./LICENSE)
+[MIT](./LICENSE) © [Mistral0402](https://github.com/Mistral0402)

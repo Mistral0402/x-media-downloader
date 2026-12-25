@@ -1,138 +1,137 @@
-<p align="center">
-  <img src="assets/logo.svg" alt="X Media Downloader Logo" width="96" height="96" />
-</p>
+<div align="center">
+  <img src="assets/logo.svg" alt="X Media Downloader Logo" width="88" height="88" />
+  <h1>X Media Downloader</h1>
+  <p>
+    <strong>One-click X (Twitter) Video, GIF &amp; Photo Downloader</strong><br />
+    Online Web App · Native Android APK · Zero-Dependency CLI · AI Agent Plugin
+  </p>
 
-<h1 align="center">X Media Downloader</h1>
+  <p>
+    <a href="https://mistral0402.github.io/x-media-downloader/"><img src="https://img.shields.io/badge/Web%20App-Open%20Online-0ea5e9?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Web App" /></a>
+    <a href="https://github.com/Mistral0402/x-media-downloader/releases/latest"><img src="https://img.shields.io/badge/Android-Download%20APK-10b981?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" /></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-6366f1?style=for-the-badge" alt="MIT License" /></a>
+  </p>
 
-<p align="center">
-  All-in-one <strong>X (Twitter) Video, GIF &amp; Photo Downloader</strong>:
-  <strong>PC Web App</strong> · <strong>Android APK</strong> · <strong>Standalone CLI</strong> · <strong>AI Agent Plugin</strong>.
-  Extract any X post and save original MP4s, converted high-quality GIFs, or both.
-</p>
-
-<p align="center">
-  <strong>English</strong> | <a href="./README.zh-CN.md">简体中文</a>
-</p>
-
-<p align="center">
-  <a href="https://mistral0402.github.io/x-media-downloader/" target="_blank"><strong>🚀 Open Online Web App (No Install Required)</strong></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/Mistral0402/x-media-downloader/releases/latest"><strong>📱 Download Android APK</strong></a>
-</p>
+  <p>
+    <strong>English</strong> &nbsp;|&nbsp; <a href="./README.zh-CN.md">简体中文</a>
+  </p>
+</div>
 
 ---
 
-## 1. Web App (Online 1-Click or Local FFmpeg Mode)
+## Choose Your Platform
 
-### Option A: Open Online Immediately (Zero Install)
-
-Click to open in a new page and use directly in Chrome / Edge / Safari / Mobile Browser:
-
-👉 **https://mistral0402.github.io/x-media-downloader/**
-
-- Runs 100% in your browser (supports live preview, direct `.mp4` download, and in-browser `.gif` conversion)
-
-### Option B: Run Locally with FFmpeg HD Engine (Optional)
-
-If you want FFmpeg's two-pass palette engine or automatic system-proxy support on PC (Node.js 18+, zero `npm install`):
-
-- **Windows**: Double-click `start-web.bat` (or run `node web/server.js --open`)
-- **macOS / Linux**: Run `./start-web.sh` (or `node web/server.js --open`)
-
-Then open `http://127.0.0.1:8765` in your browser (it opens automatically after the local server starts):
-- Paste any X/Twitter link (auto-extracts multi-GIF, multi-video, and photo posts)
-- Live autoplay preview for every item
-- Per-item and one-click batch buttons: **Download MP4**, **Download GIF**, or **Download Both (MP4 + GIF)**
-- Customizable GIF width (720px / 480px / 320px) and frame rate (25 / 15 / 10 fps)
-- Also supports pure static mode (direct browser extraction + built-in JS GIF encoder) when hosted statically
+| Platform | Best For | Install Needed? | GIF Engine | Quick Entry |
+| :--- | :--- | :---: | :--- | :--- |
+| **🌐 Online Web App** | PC & Mobile browsers | **None** | Studio JS (K-Means + RGB666 + Bayer) | [Launch Web App →](https://mistral0402.github.io/x-media-downloader/) |
+| **📱 Android APK** | Share directly from X app | Install APK (~4.6 MB) | On-device Kotlin (K-Means + RGB666 + Bayer) | [Download v2.2.0 APK →](https://github.com/Mistral0402/x-media-downloader/releases/latest) |
+| **💻 Local Web / CLI** | Batch scripts & FFmpeg HD | Node 18+ or PowerShell/Python | Local FFmpeg two-pass palette | `start-web.bat` / `x-dl.ps1` |
+| **🤖 AI Agent Plugin** | Antigravity / Claude Code / Cursor | Clone into plugins dir | Auto-trigger on pasted X links | `plugin.json` + `SKILL.md` |
 
 ---
 
-## 2. Android App (Native Kotlin APK)
+## Highlights
 
-A lightweight (~4.6 MB) native Android app (Android 7.0 – 15) built with Kotlin & Material 3:
+- **Studio-Quality GIF Engine (v2.2.0)**: Two-pass Median-Cut + K-Means 255-color adaptive palette, 18-bit RGB666 perceptual lookup, 4×4 Bayer ordered dithering, and inter-frame diff transparency — sharp edges, smooth gradients, ~1 MB compact size.
+- **Native Frame Smoothness**: Captures exact native video frame timing via `requestVideoFrameCallback` (short clips) and midpoint-aligned seeking to eliminate frame drops and loop hitches.
+- **Flexible Formats**: Save original `.mp4`, high-quality `.gif`, or **both** (plus full-resolution `orig` photos for image posts).
+- **Zero External Dependencies**: No `npm install`, no `pip install`, no bloated native JNI binaries.
 
-- **Share directly from the X app**: Tap **Share -> X Media Downloader** on any post to extract immediately
-- **Paste & Extract**: One-tap clipboard paste + instant extraction
-- **On-device MP4 -> Animated GIF conversion**: Uses Android `MediaMetadataRetriever` + a pure-Kotlin GIF89a encoder (zero heavy native bloat)
-- **Direct Gallery Save**: Saves MP4 videos to `Movies/XMediaDownloader/` and GIFs/Photos to `Pictures/XMediaDownloader/` via Android `MediaStore`
-- **Bilingual UI**: Automatically displays Chinese (`X 动图视频下载`) or English based on phone locale
+---
 
-### Install APK
+## Quick Start
 
-Download the latest APK (`x-media-downloader-v2.1.0.apk`) directly from the [GitHub Releases](https://github.com/Mistral0402/x-media-downloader/releases/latest) page and install it on your Android phone.
+### 🌐 1. Online Web App (Zero Install)
 
-### Build from Source
+Open **[https://mistral0402.github.io/x-media-downloader/](https://mistral0402.github.io/x-media-downloader/)** directly in any browser:
+1. Paste an X / Twitter post URL and click **Extract**.
+2. Preview all videos/GIFs/photos in the post.
+3. Click **Download MP4**, **Download GIF**, **MP4 + GIF**, or batch-download all items.
 
+### 📱 2. Android App (Android 7.0 – 15)
+
+1. Download **`x-media-downloader-v2.2.0.apk`** from [Releases](https://github.com/Mistral0402/x-media-downloader/releases/latest) and install it.
+2. Inside the **X** app, tap **Share → X Media Downloader** (or copy & paste the link).
+3. Choose **MP4**, **GIF**, or **MP4 + GIF** — files save directly into your phone Gallery (`Movies/XMediaDownloader` & `Pictures/XMediaDownloader`).
+
+### 💻 3. Local Web App & Standalone CLI
+
+<details>
+<summary><strong>Expand Local Web Server &amp; CLI Commands</strong></summary>
+
+**Local Web UI (with FFmpeg &amp; automatic Windows system proxy):**
+```powershell
+# Windows: double-click start-web.bat or run:
+node web/server.js --open
+```
 ```bash
-cd android
-gradle testReleaseUnitTest assembleRelease
+# macOS / Linux
+./start-web.sh
 ```
 
-*(Also automatically built via `.github/workflows/build-android.yml` on GitHub Actions.)*
+**Standalone CLI:**
+```powershell
+# Windows PowerShell (zero dependencies; omit -Mode for interactive menu)
+powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/user/status/1234567890" -Mode both
+```
+```bash
+# macOS / Linux / Python 3 stdlib
+./x-dl.sh "https://x.com/user/status/1234567890"
+python3 x_dl.py "https://x.com/user/status/1234567890" --mode gif -o ./downloads
+```
 
----
+</details>
 
-## 3. Standalone CLI (Zero Dependencies)
+### 🤖 4. Antigravity Plugin &amp; AI Agent Skill
 
-### Windows (PowerShell)
+<details>
+<summary><strong>Expand Antigravity / AI Agent Installation</strong></summary>
 
 ```powershell
-# Interactive format picker (Both / GIF / MP4)
-powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/username/status/1234567890"
-
-# Direct format flags
-powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/username/status/1234567890" -Mode gif
-```
-
-### macOS / Linux / Python 3 (stdlib only)
-
-```bash
-./x-dl.sh "https://x.com/username/status/1234567890"
-# or
-python3 x_dl.py "https://x.com/username/status/1234567890" --mode both -o ./downloads
-```
-
-> **FFmpeg Note**: Downloading `.mp4` videos and original photos requires **nothing extra**. Converting videos to `.gif` on PC requires FFmpeg (`winget install Gyan.FFmpeg` / `brew install ffmpeg` / `sudo apt install ffmpeg`). The Android app converts GIFs natively on-device without FFmpeg.
-
----
-
-## 4. Antigravity Plugin & AI Agent Skill
-
-Clone into Antigravity's global plugins folder:
-
-```powershell
-# Windows
+# Windows (PowerShell)
 git clone https://github.com/Mistral0402/x-media-downloader.git "$env:USERPROFILE\.gemini\config\plugins\x-media-downloader"
 ```
-
 ```bash
 # macOS / Linux
 git clone https://github.com/Mistral0402/x-media-downloader.git ~/.gemini/config/plugins/x-media-downloader
 ```
 
-Paste any X link in chat and the bundled rule (`rules/AGENTS.md`) + skill (`skills/x-media-downloader/SKILL.md`) automatically extract media and prompt for MP4 / GIF / Both (with browser fallback for login-gated posts). Also works with Claude Code, Cursor, and Codex.
+Once installed, pasting any `https://x.com/.../status/...` link in chat automatically extracts the media and lets you choose MP4, GIF, or both (with browser fallback for login-gated posts).
+
+</details>
 
 ---
 
-## Project Structure
+<details>
+<summary><strong>📁 Project Structure &amp; Build from Source</strong></summary>
 
 ```text
 x-media-downloader/
 ├── web/
-│   ├── server.js                          # Zero-dependency Node.js backend + proxy + FFmpeg GIF engine
+│   ├── server.js                          # Zero-dependency Node.js backend + proxy + FFmpeg engine
 │   └── public/
-│       ├── index.html                     # Modern PC Web UI (supports local server & static fallback)
-│       └── gif-encoder.js                 # Pure-JS GIF89a encoder for static mode
-├── start-web.bat / start-web.sh           # One-click PC Web UI launchers
-├── android/                               # Native Kotlin Android Studio / Gradle project (APK)
-├── .github/workflows/build-android.yml    # GitHub Actions CI for Android APK builds
-├── x-dl.ps1 / x-dl.sh / x_dl.py           # Zero-dependency standalone CLIs
+│       ├── index.html                     # Online & local Web UI (auto-detects mode)
+│       ├── gif-encoder.js                 # Studio JS GIF89a encoder (K-Means + RGB666 + Bayer)
+│       └── logo.svg                       # Web favicon
+├── start-web.bat / start-web.sh           # One-click local Web UI launchers
+├── android/                               # Native Kotlin Android app (Material 3, MediaStore)
+├── .github/workflows/
+│   ├── deploy-pages.yml                   # Auto-deploy web/public to GitHub Pages
+│   └── build-android.yml                  # Auto-test & build Android APK
+├── x-dl.ps1 / x-dl.sh / x_dl.py           # Zero-dependency cross-platform CLIs
 ├── plugin.json                            # Antigravity plugin manifest
 ├── rules/AGENTS.md                        # AI Agent auto-trigger rule
-└── skills/x-media-downloader/             # AI Agent skill & offline conversion helpers
+└── skills/x-media-downloader/             # AI Agent skill & offline FFmpeg helpers
 ```
+
+Build Android APK locally (requires JDK 17 + Android SDK 34):
+```bash
+cd android
+gradle testReleaseUnitTest assembleRelease
+```
+
+</details>
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](./LICENSE) © [Mistral0402](https://github.com/Mistral0402)
