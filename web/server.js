@@ -402,24 +402,54 @@ function runFfmpeg(args) {
   });
 }
 
-async function convertBufferToGif(mp4Path, gifPath, overrideFps, overrideMaxWidth) {
+async function convertBufferToGif(mp4Path, gifPath, overrideFps, overrideMaxWidth, compressLevel = 0) {
   const info = probeMedia(mp4Path);
+  const c = Math.max(0, Math.min(100, Number(compressLevel) || 0));
   const filters = [];
+
+  // Quality-preserving FFmpeg compression mapping
+  let maxColors = 256;
+  let bayerScale = 3;
+  let fpsCap = 0;
+  let widthScale = 1;
+  if (c > 0 && c <= 35) {
+    const t = c / 35;
+    maxColors = Math.round(256 - t * 64); // 256 -> 192
+    bayerScale = 3;
+    fpsCap = c >= 25 ? 24 : 0;
+  } else if (c > 35 && c <= 70) {
+    const t = (c - 35) / 35;
+    maxColors = Math.round(192 - t * 64); // 192 -> 128
+    bayerScale = 4;
+    fpsCap = Math.round(20 - t * 5);
+    widthScale = 1 - t * 0.35;
+  } else if (c > 70) {
+    const t = (c - 70) / 30;
+    maxColors = Math.round(128 - t * 64); // 128 -> 64
+    bayerScale = 5;
+    fpsCap = Math.round(15 - t * 6);
+    widthScale = 0.65 - t * 0.3;
+  }
 
   let targetFps = Number(overrideFps) || 0;
   if (targetFps <= 0) {
-    targetFps = info.fps > 30 ? 30 : 0; // Keep native FPS (up to 30fps) by default
+    targetFps = info.fps > 30 ? 30 : 0;
+  }
+  if (fpsCap > 0) {
+    targetFps = targetFps > 0 ? Math.min(targetFps, fpsCap) : fpsCap;
   }
   if (targetFps > 0) filters.push(`fps=${targetFps}`);
 
   let targetWidth = Number(overrideMaxWidth) || 0;
   if (targetWidth <= 0) {
-    targetWidth = 0; // Keep native original resolution by default
+    targetWidth = widthScale < 1 && info.width > 0 ? Math.max(180, Math.round(info.width * widthScale)) : 0;
+  } else if (widthScale < 1 && targetWidth > 240) {
+    targetWidth = Math.max(180, Math.round(targetWidth * (0.4 + 0.6 * widthScale)));
   }
   if (targetWidth > 0) filters.push(`scale=${targetWidth}:-1:flags=lanczos`);
 
   const pre = filters.length ? `${filters.join(',')},` : '';
-  const vf = `${pre}split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3`;
+  const vf = `${pre}split[s0][s1];[s0]palettegen=max_colors=${maxColors}:stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=${bayerScale}:diff_mode=rectangle`;
 
   await runFfmpeg(['-y', '-v', 'error', '-i', mp4Path, '-vf', vf, '-loop', '0', gifPath]);
   await runFfmpeg(['-v', 'error', '-i', gifPath, '-f', 'null', '-']);
@@ -529,6 +559,7 @@ const server = http.createServer(async (req, res) => {
       const baseName = reqUrl.searchParams.get('name') || 'x-media';
       const fps = Number(reqUrl.searchParams.get('fps') || 0);
       const maxWidth = Number(reqUrl.searchParams.get('maxWidth') || 0);
+      const compress = Number(reqUrl.searchParams.get('compress') || 0);
 
       if (format === 'mp4' || format === 'photo') {
         const upstream = await requestViaHttps(mediaUrl, { 'User-Agent': MEDIA_UA }, 45000);
@@ -569,7 +600,7 @@ const server = http.createServer(async (req, res) => {
           if (upstream.status >= 400) throw new Error(`Upstream returned HTTP ${upstream.status}`);
           fs.writeFileSync(tmpMp4, upstream.buffer);
 
-          await convertBufferToGif(tmpMp4, tmpGif, fps, maxWidth);
+          await convertBufferToGif(tmpMp4, tmpGif, fps, maxWidth, compress);
           const gifBuf = fs.readFileSync(tmpGif);
           const filename = sanitizeFilename(baseName, 'gif');
 
