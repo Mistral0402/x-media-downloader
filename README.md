@@ -14,16 +14,30 @@
   <strong>English</strong> | <a href="./README.zh-CN.md">简体中文</a>
 </p>
 
+<p align="center">
+  <a href="https://mistral0402.github.io/x-media-downloader/" target="_blank"><strong>🚀 Open Online Web App (No Install Required)</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Mistral0402/x-media-downloader/releases/latest"><strong>📱 Download Android APK</strong></a>
+</p>
+
 ---
 
-## 1. PC Web App (Windows / macOS / Linux)
+## 1. Web App (Online 1-Click or Local FFmpeg Mode)
 
-Zero `npm install` needed — powered by Node.js standard library (`node 18+`) with automatic system-proxy detection and local FFmpeg two-pass GIF conversion.
+### Option A: Open Online Immediately (Zero Install)
 
-### Launch in One Click
+Click to open in a new page and use directly in Chrome / Edge / Safari / Mobile Browser:
 
-- **Windows**: Double-click `start-web.bat` (or run `node web/server.js`)
-- **macOS / Linux**: Run `./start-web.sh` (or `node web/server.js`)
+👉 **https://mistral0402.github.io/x-media-downloader/**
+
+- Runs 100% in your browser (supports live preview, direct `.mp4` download, and in-browser `.gif` conversion)
+
+### Option B: Run Locally with FFmpeg HD Engine (Optional)
+
+If you want FFmpeg's two-pass palette engine or automatic system-proxy support on PC (Node.js 18+, zero `npm install`):
+
+- **Windows**: Double-click `start-web.bat` (or run `node web/server.js --open`)
+- **macOS / Linux**: Run `./start-web.sh` (or `node web/server.js --open`)
 
 Then open `http://127.0.0.1:8765` in your browser (it opens automatically after the local server starts):
 - Paste any X/Twitter link (auto-extracts multi-GIF, multi-video, and photo posts)

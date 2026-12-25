@@ -14,16 +14,30 @@
   <a href="./README.md">English</a> | <strong>简体中文</strong>
 </p>
 
+<p align="center">
+  <a href="https://mistral0402.github.io/x-media-downloader/" target="_blank"><strong>🚀 一键打开在线网页版（免安装直接用）</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Mistral0402/x-media-downloader/releases/latest"><strong>📱 下载手机端 Android APK</strong></a>
+</p>
+
 ---
 
-## 1. 电脑端网页版（Windows / macOS / Linux）
+## 1. 网页版（支持一键在线打开 / 本地 FFmpeg 模式）
 
-基于 Node.js 18+ 原生标准库构建（**无需 `npm install`**），自动识别 Windows 系统代理并调用本机 FFmpeg 生成高清 GIF。
+### 方式 A：免安装，一键打开在线网页版（推荐）
 
-### 一键启动
+直接点击下面链接在新页面打开即可使用（电脑与手机浏览器通用）：
 
-- **Windows**：直接双击 `start-web.bat`（或在终端运行 `node web/server.js`）
-- **macOS / Linux**：运行 `./start-web.sh`（或 `node web/server.js`）
+👉 **https://mistral0402.github.io/x-media-downloader/**
+
+- 纯浏览器运行，支持视频循环预览、原版 `.mp4` 下载与浏览器端直接转 `.gif` 动图
+
+### 方式 B：电脑本地启动（可选，使用 FFmpeg 高清引擎）
+
+如需使用本地 FFmpeg 两阶段调色板生成更高画质的 GIF（Node.js 18+，无需 `npm install`，自动识别系统代理）：
+
+- **Windows**：直接双击 `start-web.bat`（或在终端运行 `node web/server.js --open`）
+- **macOS / Linux**：运行 `./start-web.sh`（或 `node web/server.js --open`）
 
 启动后会自动在浏览器打开 `http://127.0.0.1:8765`（需先运行上面的启动脚本，否则本地端口未开启无法访问）：
 - 粘贴推文链接自动提取多动图、多视频和高清原图
