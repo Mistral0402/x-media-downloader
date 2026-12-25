@@ -363,9 +363,14 @@
   function encodeGif(frames, width, height, delayCs, options) {
     const opts = options || {};
     const ditherStrength = typeof opts.ditherStrength === 'number' ? opts.ditherStrength : 5;
+    const maxColors = Math.max(32, Math.min(255, Math.round(opts.maxColors || 255)));
+    // Perceptual temporal-diff tolerance: ignores tiny inter-frame compression noise
+    // on static backgrounds so LZW shrinks size heavily without hurting visible sharpness!
+    const diffTolerance = Math.max(0, Number(opts.diffTolerance) || 0);
+    const diffTolSq = diffTolerance * diffTolerance * 9; // scaled to 2*dr^2 + 4*dg^2 + 3*db^2
 
     const hist = buildHistogram(frames, width, height);
-    const { palette, colorCount } = buildAdaptivePalette(hist, 255);
+    const { palette, colorCount } = buildAdaptivePalette(hist, maxColors);
     const mapFrame = createRgb666Mapper(palette, colorCount);
 
     const header = [];
@@ -385,9 +390,26 @@
     const chunks = [new Uint8Array(header)];
     const isDelayArr = Array.isArray(delayCs);
     let prevIndices = null;
+    // Keep actual displayed RGB of previous frame when temporal-diff tolerance is active
+    let displayedIndices = null;
 
     for (let f = 0; f < frames.length; f++) {
       const currIndices = mapFrame(frames[f], width, height, ditherStrength);
+
+      if (displayedIndices !== null && diffTolSq > 0) {
+        for (let i = 0; i < currIndices.length; i++) {
+          const ci = currIndices[i];
+          const pi = displayedIndices[i];
+          if (ci !== pi) {
+            const dr = palette[ci * 3] - palette[pi * 3];
+            const dg = palette[ci * 3 + 1] - palette[pi * 3 + 1];
+            const db = palette[ci * 3 + 2] - palette[pi * 3 + 2];
+            if ((dr * dr * 2 + dg * dg * 4 + db * db * 3) <= diffTolSq) {
+              currIndices[i] = pi;
+            }
+          }
+        }
+      }
 
       let minX = 0, minY = 0, maxX = width - 1, maxY = height - 1;
       let useTrans = false;
@@ -446,6 +468,7 @@
 
       lzwEncode(frameData, 8, chunks);
       prevIndices = currIndices;
+      displayedIndices = currIndices;
     }
 
     chunks.push(new Uint8Array([0x3b]));

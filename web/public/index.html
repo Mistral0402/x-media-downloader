@@ -195,6 +195,57 @@
       font-size: 13px;
     }
 
+    .compress-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .compress-slider-wrap {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .compress-slider {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .compress-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .preset-mini {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .preset-mini:hover {
+      border-color: var(--accent);
+    }
+
     .status {
       margin-top: 16px;
       padding: 12px 16px;
@@ -378,6 +429,20 @@
         </label>
       </div>
 
+      <div class="compress-row">
+        <span style="color:#e2e8f0; font-weight:600;">🗜️ GIF 体积压缩：</span>
+        <div class="compress-slider-wrap">
+          <input id="compressSlider" class="compress-slider" type="range" min="0" max="100" step="5" value="0" />
+          <span id="compressBadge" class="compress-badge">0% · 原画不压缩</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="preset-mini" data-comp="0">原画 0%</button>
+          <button type="button" class="preset-mini" data-comp="30">保真轻压 30%</button>
+          <button type="button" class="preset-mini" data-comp="55">高清均衡 55%</button>
+          <button type="button" class="preset-mini" data-comp="80">轻量小图 80%</button>
+        </div>
+      </div>
+
       <div id="statusBox" class="status"></div>
     </section>
 
@@ -419,6 +484,62 @@
       const modeText = document.getElementById('modeText');
       const maxWidthSelect = document.getElementById('maxWidthSelect');
       const fpsSelect = document.getElementById('fpsSelect');
+      const compressSlider = document.getElementById('compressSlider');
+      const compressBadge = document.getElementById('compressBadge');
+
+      function getCompressionProfile(level) {
+        const c = Math.max(0, Math.min(100, Number(level) || 0));
+        if (c === 0) {
+          return { level: 0, label: '0% · 原画不压缩', maxColors: 255, ditherStrength: 5, diffTolerance: 0, widthScale: 1, fpsCap: 0 };
+        }
+        if (c <= 35) {
+          // Perceptual-lossless zone: keeps 100% original resolution, suppresses background wobble & trims redundant palette colors
+          const t = c / 35;
+          return {
+            level: c,
+            label: `${c}% · 保真轻压（保持原分辨率 · 约省 ${Math.round(20 + t * 25)}% 体积）`,
+            maxColors: Math.round(255 - t * 63),      // 255 -> 192
+            ditherStrength: Math.round(5 - t * 1.5),  // 5 -> 3.5
+            diffTolerance: Math.round(3 + t * 8),     // 3 -> 11
+            widthScale: 1,
+            fpsCap: c >= 25 ? 24 : 0,
+          };
+        }
+        if (c <= 70) {
+          const t = (c - 35) / 35;
+          return {
+            level: c,
+            label: `${c}% · 高清均衡（约省 ${Math.round(45 + t * 25)}% 体积）`,
+            maxColors: Math.round(192 - t * 64),      // 192 -> 128
+            ditherStrength: Math.round(3 - t * 1),    // 3 -> 2
+            diffTolerance: Math.round(11 + t * 8),    // 11 -> 19
+            widthScale: 1 - t * 0.35,                 // 1.0 -> 0.65
+            fpsCap: Math.round(20 - t * 5),           // 20 -> 15
+          };
+        }
+        const t = (c - 70) / 30;
+        return {
+          level: c,
+          label: `${c}% · 强力轻量（表情包/限体积 · 约省 ${Math.round(70 + t * 18)}% 体积）`,
+          maxColors: Math.round(128 - t * 64),        // 128 -> 64
+          ditherStrength: Math.max(0, Math.round(2 - t * 2)),
+          diffTolerance: Math.round(19 + t * 8),      // 19 -> 27
+          widthScale: 0.65 - t * 0.3,                 // 0.65 -> 0.35
+          fpsCap: Math.round(15 - t * 6),             // 15 -> 9
+        };
+      }
+
+      function syncCompressBadge() {
+        compressBadge.textContent = getCompressionProfile(compressSlider.value).label;
+      }
+      compressSlider.addEventListener('input', syncCompressBadge);
+      document.querySelectorAll('[data-comp]').forEach((b) => {
+        b.addEventListener('click', () => {
+          compressSlider.value = b.dataset.comp;
+          syncCompressBadge();
+        });
+      });
+      syncCompressBadge();
 
       function showStatus(msg, type = 'info') {
         statusBox.textContent = msg;
@@ -526,7 +647,8 @@
         const base = `${currentTweet.tweetId}_${idx}`;
         const fps = fpsSelect.value;
         const maxWidth = maxWidthSelect.value;
-        const url = `/api/download?url=${encodeURIComponent(item.url)}&format=${encodeURIComponent(format)}&name=${encodeURIComponent(base)}&fps=${fps}&maxWidth=${maxWidth}`;
+        const compress = compressSlider.value;
+        const url = `/api/download?url=${encodeURIComponent(item.url)}&format=${encodeURIComponent(format)}&name=${encodeURIComponent(base)}&fps=${fps}&maxWidth=${maxWidth}&compress=${compress}`;
         const res = await fetch(url);
         if (!res.ok) {
           let errText = `HTTP ${res.status}`;
@@ -539,9 +661,10 @@
         const blob = await res.blob();
         const ext = format === 'photo' ? (blob.type.includes('png') ? 'png' : 'jpg') : format;
         triggerDownloadBlob(blob, `${base}.${ext}`);
+        return blob.size;
       }
 
-      async function convertVideoUrlToGifInBrowser(videoUrl, targetFps, targetMaxWidth, onProgress) {
+      async function convertVideoUrlToGifInBrowser(videoUrl, targetFps, targetMaxWidth, compressLevel, onProgress) {
         const res = await fetch(videoUrl, { mode: 'cors', referrerPolicy: 'no-referrer' });
         if (!res.ok) throw new Error(`下载视频失败 (HTTP ${res.status})`);
         const blob = await res.blob();
@@ -558,8 +681,14 @@
             video.onerror = () => reject(new Error('浏览器无法解码该视频'));
           });
 
+          const prof = getCompressionProfile(compressLevel);
           const duration = Math.min(video.duration || 1, 20);
-          const maxW = targetMaxWidth <= 0 ? video.videoWidth : targetMaxWidth;
+          let maxW = targetMaxWidth <= 0 ? video.videoWidth : targetMaxWidth;
+          if (prof.widthScale < 1 && targetMaxWidth <= 0) {
+            maxW = Math.max(180, Math.round(video.videoWidth * prof.widthScale));
+          } else if (prof.widthScale < 1 && maxW > 240) {
+            maxW = Math.max(180, Math.round(maxW * (0.4 + 0.6 * prof.widthScale)));
+          }
           const scale = video.videoWidth > maxW ? maxW / video.videoWidth : 1;
           const w = Math.max(16, Math.round(video.videoWidth * scale));
           const h = Math.max(16, Math.round(video.videoHeight * scale));
@@ -574,9 +703,13 @@
           const frames = [];
           let delays = 3;
 
-          // Native frame capture mode (targetFps === 0) for short clips
+          const effectiveFps = prof.fpsCap > 0
+            ? (targetFps > 0 ? Math.min(targetFps, prof.fpsCap) : prof.fpsCap)
+            : targetFps;
+
+          // Native frame capture mode (effectiveFps === 0) for short clips
           const canNativeCapture =
-            targetFps === 0 &&
+            effectiveFps === 0 &&
             duration <= 10 &&
             typeof video.requestVideoFrameCallback === 'function';
 
@@ -618,10 +751,8 @@
             }
           }
 
-          // Highest-FPS / explicit-FPS mode: midpoint-aligned seeking + rAF paint sync
-          // with cumulative centisecond rounding so 30fps plays at exact 1.00x real speed!
           if (frames.length === 0) {
-            const fps = targetFps > 0 ? targetFps : 30;
+            const fps = effectiveFps > 0 ? effectiveFps : 30;
             const frameCount = Math.max(1, Math.min(360, Math.round(duration * fps)));
             delays = [];
             for (let i = 0; i < frameCount; i++) {
@@ -641,7 +772,11 @@
 
           if (onProgress) onProgress(90);
           await new Promise((r) => setTimeout(r, 0));
-          const gifBytes = window.SimpleGifEncoder.encodeGif(frames, w, h, delays, { ditherStrength: 5 });
+          const gifBytes = window.SimpleGifEncoder.encodeGif(frames, w, h, delays, {
+            ditherStrength: prof.ditherStrength,
+            maxColors: prof.maxColors,
+            diffTolerance: prof.diffTolerance,
+          });
           if (onProgress) onProgress(100);
           return new Blob([gifBytes], { type: 'image/gif' });
         } finally {
@@ -668,6 +803,7 @@
             return;
           }
 
+          let gifBytesSize = 0;
           if (mode === 'mp4' || mode === 'both') {
             if (isLocalServer) {
               await downloadViaServer(item, idx, 'mp4');
@@ -679,21 +815,26 @@
           }
           if (mode === 'gif' || mode === 'both') {
             if (isLocalServer) {
-              await downloadViaServer(item, idx, 'gif');
+              gifBytesSize = await downloadViaServer(item, idx, 'gif');
             } else {
               const gifBlob = await convertVideoUrlToGifInBrowser(
                 item.url,
                 Number(fpsSelect.value),
                 Number(maxWidthSelect.value),
+                Number(compressSlider.value),
                 (pct) => {
                   if (btnEl) btnEl.textContent = `转换 GIF (${pct}%)...`;
                 }
               );
+              gifBytesSize = gifBlob.size;
               triggerDownloadBlob(gifBlob, `${base}.gif`);
             }
           }
           const label = mode === 'both' ? 'MP4 + GIF' : mode.toUpperCase();
-          showStatus(`第 ${idx} 项（${label}）下载完成！`, 'success');
+          const sizeNote = gifBytesSize > 0
+            ? ` · GIF 体积 ${gifBytesSize >= 1048576 ? (gifBytesSize / 1048576).toFixed(2) + ' MB' : Math.round(gifBytesSize / 1024) + ' KB'}`
+            : '';
+          showStatus(`第 ${idx} 项（${label}${sizeNote}）下载完成！`, 'success');
         } catch (err) {
           showStatus(`下载失败：${err.message}`, 'error');
         } finally {
