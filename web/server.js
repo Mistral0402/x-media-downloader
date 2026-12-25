@@ -612,8 +612,22 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+const SHOULD_OPEN = process.argv.includes('--open');
+
 server.listen(PORT, HOST, () => {
-  console.log(`X Media Downloader Web UI running at http://${HOST}:${PORT}`);
+  const url = `http://${HOST}:${PORT}`;
+  console.log(`X Media Downloader Web UI running at ${url}`);
   console.log(`FFmpeg: ${FFMPEG_BIN || 'NOT FOUND (MP4/Photo works; install FFmpeg for GIF)'}`);
   if (SYSTEM_PROXY) console.log(`Proxy:  http://${SYSTEM_PROXY.host}:${SYSTEM_PROXY.port} (auto-detected)`);
+  if (SHOULD_OPEN) {
+    try {
+      if (process.platform === 'win32') {
+        spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' }).unref();
+      } else if (process.platform === 'darwin') {
+        spawn('open', [url], { detached: true, stdio: 'ignore' }).unref();
+      } else {
+        spawn('xdg-open', [url], { detached: true, stdio: 'ignore' }).unref();
+      }
+    } catch {}
+  }
 });
