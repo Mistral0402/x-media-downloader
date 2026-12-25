@@ -21,4 +21,8 @@
     <string name="quality_hd">最高原画（不缩放 · 30fps）</string>
     <string name="quality_balanced">高清（720px · 25fps）</string>
     <string name="quality_sticker">均衡小体积（480px · 15fps）</string>
+    <string name="compress_default">GIF 体积压缩：0%（原画不压缩）</string>
+    <string name="compress_light">GIF 体积压缩：%1$d%%（保真轻压 · 保持原分辨率）</string>
+    <string name="compress_medium">GIF 体积压缩：%1$d%%（高清均衡压缩）</string>
+    <string name="compress_heavy">GIF 体积压缩：%1$d%%（强力轻量小体积）</string>
 </resources>
