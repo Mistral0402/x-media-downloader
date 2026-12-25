@@ -1,15 +1,14 @@
 /**
- * Studio-quality pure-JavaScript GIF89a encoder for X Media Downloader.
+ * Studio-quality pure-JavaScript GIF89a encoder (v2.2.0) for X Media Downloader.
  *
- * Quality pipeline (matches FFmpeg palettegen + paletteuse=dither=bayer:bayer_scale=3):
- *   1. Exact 8-bit color-averaged 15-bit histogram across all frames.
- *   2. Perceptually weighted Median-Cut quantization -> custom 255-color palette
- *      (+ index 255 reserved for inter-frame diff transparency).
- *   3. Precomputed 32,768-entry perceptual RGB555 -> palette LUT (O(1) per pixel).
- *   4. Subtle 4x4 Bayer ordered dithering (default strength 6) for smooth gradients
- *      without visible crosshatch noise or inter-frame flicker.
- *   5. Inter-frame diff transparency + tight dirty-rectangle cropping + fast
- *      open-addressing 12-bit LZW encoder (dramatically smaller files at full quality).
+ * Quality pipeline (matches FFmpeg palettegen + paletteuse=dither=bayer):
+ *   1. Exact 8-bit averaged RGB555 histogram across all video frames.
+ *   2. Perceptually weighted Median-Cut quantization -> 255 custom colors.
+ *   3. 2-iteration K-Means (Lloyd) centroid refinement for optimal color accuracy.
+ *   4. On-demand memoized 18-bit RGB666 perceptual LUT (64x64x64, +/-2 precision)
+ *      — eliminates 5-bit gradient banding and preserves crisp anti-aliased edges.
+ *   5. Subtle 4x4 Bayer ordered dithering (default strength 5, zero inter-frame flicker).
+ *   6. Inter-frame diff transparency + tight dirty-rectangle crop + hash-table LZW.
  */
 (function (global) {
   'use strict';
@@ -38,7 +37,7 @@
     const bSums = new Float64Array(32768);
 
     const totalPixels = frames.length * width * height;
-    const pixelStride = totalPixels > 12000000 ? 4 : totalPixels > 4000000 ? 2 : 1;
+    const pixelStride = totalPixels > 16000000 ? 4 : totalPixels > 6000000 ? 2 : 1;
     const byteStride = pixelStride * 4;
 
     for (let f = 0; f < frames.length; f++) {
@@ -58,10 +57,9 @@
   }
 
   /**
-   * Median-Cut quantization on exact-averaged histogram -> Uint8Array(768)
-   * with up to 255 active colors (index 255 reserved for transparency).
+   * Median-Cut + 2-pass K-Means refinement -> Uint8Array(768) with up to 255 colors.
    */
-  function medianCutPalette(hist, maxColors) {
+  function buildAdaptivePalette(hist, maxColors) {
     const { counts, rSums, gSums, bSums } = hist;
     const entries = [];
     for (let i = 0; i < 32768; i++) {
@@ -106,7 +104,7 @@
       const bSpan = (bMax - bMin) * 1.22;
       const maxSpan = Math.max(rSpan, gSpan, bSpan);
       const channel = gSpan >= rSpan && gSpan >= bSpan ? 'g' : (rSpan >= bSpan ? 'r' : 'b');
-      const priority = maxSpan * Math.pow(total, 0.38);
+      const priority = maxSpan * Math.pow(total, 0.36);
       return { list, total, channel, maxSpan, priority };
     }
 
@@ -143,6 +141,10 @@
     }
 
     const colorCount = Math.min(maxColors, boxes.length);
+    const cr = new Float64Array(colorCount);
+    const cg = new Float64Array(colorCount);
+    const cb = new Float64Array(colorCount);
+
     for (let i = 0; i < colorCount; i++) {
       const list = boxes[i].list;
       let rSum = 0, gSum = 0, bSum = 0, wSum = 0;
@@ -153,19 +155,65 @@
         bSum += e.b * e.count;
         wSum += e.count;
       }
-      palette[i * 3] = Math.min(255, Math.max(0, Math.round(rSum / wSum)));
-      palette[i * 3 + 1] = Math.min(255, Math.max(0, Math.round(gSum / wSum)));
-      palette[i * 3 + 2] = Math.min(255, Math.max(0, Math.round(bSum / wSum)));
+      cr[i] = rSum / wSum;
+      cg[i] = gSum / wSum;
+      cb[i] = bSum / wSum;
+    }
+
+    // 2 iterations of weighted K-Means refinement on unique histogram buckets
+    const accR = new Float64Array(colorCount);
+    const accG = new Float64Array(colorCount);
+    const accB = new Float64Array(colorCount);
+    const accW = new Float64Array(colorCount);
+
+    for (let iter = 0; iter < 2; iter++) {
+      accR.fill(0); accG.fill(0); accB.fill(0); accW.fill(0);
+      for (let i = 0; i < entries.length; i++) {
+        const e = entries[i];
+        const er = e.r, eg = e.g, eb = e.b;
+        let best = 0;
+        let bestDist = 1e18;
+        for (let c = 0; c < colorCount; c++) {
+          const dr = er - cr[c];
+          const dg = eg - cg[c];
+          const db = eb - cb[c];
+          const dist = dr * dr * 2 + dg * dg * 4 + db * db * 3;
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = c;
+          }
+        }
+        const w = e.count;
+        accR[best] += er * w;
+        accG[best] += eg * w;
+        accB[best] += eb * w;
+        accW[best] += w;
+      }
+      for (let c = 0; c < colorCount; c++) {
+        if (accW[c] > 0) {
+          cr[c] = accR[c] / accW[c];
+          cg[c] = accG[c] / accW[c];
+          cb[c] = accB[c] / accW[c];
+        }
+      }
+    }
+
+    for (let i = 0; i < colorCount; i++) {
+      palette[i * 3] = Math.min(255, Math.max(0, Math.round(cr[i])));
+      palette[i * 3 + 1] = Math.min(255, Math.max(0, Math.round(cg[i])));
+      palette[i * 3 + 2] = Math.min(255, Math.max(0, Math.round(cb[i])));
     }
 
     return { palette, colorCount };
   }
 
   /**
-   * Build perceptual RGB555 -> palette index LUT (32,768 bytes).
+   * On-demand memoized 18-bit RGB666 -> palette index mapper (64x64x64).
+   * Only computes nearest color for RGB666 keys actually encountered in frames.
    */
-  function buildLut(palette, colorCount) {
-    const lut = new Uint8Array(32768);
+  function createRgb666Mapper(palette, colorCount) {
+    const cache = new Int16Array(262144);
+    cache.fill(-1);
     const pr = new Int32Array(colorCount);
     const pg = new Int32Array(colorCount);
     const pb = new Int32Array(colorCount);
@@ -175,52 +223,51 @@
       pb[i] = palette[i * 3 + 2];
     }
 
-    let idx = 0;
-    for (let r5 = 0; r5 < 32; r5++) {
-      const r = (r5 << 3) | (r5 >> 2);
-      for (let g5 = 0; g5 < 32; g5++) {
-        const g = (g5 << 3) | (g5 >> 2);
-        for (let b5 = 0; b5 < 32; b5++) {
-          const b = (b5 << 3) | (b5 >> 2);
-          let best = 0;
-          let bestDist = 0x7fffffff;
-          for (let c = 0; c < colorCount; c++) {
-            const dr = r - pr[c];
-            const dg = g - pg[c];
-            const db = b - pb[c];
-            const dist = (dr * dr * 2) + (dg * dg * 4) + (db * db * 3);
-            if (dist < bestDist) {
-              bestDist = dist;
-              best = c;
-              if (dist === 0) break;
+    return function mapFrameWithBayer(rgba, width, height, ditherStrength) {
+      const indices = new Uint8Array(width * height);
+      let p = 0;
+      let outIdx = 0;
+      for (let y = 0; y < height; y++) {
+        const rowOffset = (y & 3) << 2;
+        for (let x = 0; x < width; x++) {
+          const d = BAYER_4X4[rowOffset | (x & 3)] * ditherStrength;
+          let r = (rgba[p] + d + 0.5) | 0;
+          let g = (rgba[p + 1] + d + 0.5) | 0;
+          let b = (rgba[p + 2] + d + 0.5) | 0;
+          if (r < 0) r = 0; else if (r > 255) r = 255;
+          if (g < 0) g = 0; else if (g > 255) g = 255;
+          if (b < 0) b = 0; else if (b > 255) b = 255;
+
+          const r6 = r >> 2;
+          const g6 = g >> 2;
+          const b6 = b >> 2;
+          const key = (r6 << 12) | (g6 << 6) | b6;
+          let best = cache[key];
+          if (best === -1) {
+            const rq = (r6 << 2) | (r6 >> 4);
+            const gq = (g6 << 2) | (g6 >> 4);
+            const bq = (b6 << 2) | (b6 >> 4);
+            let bestDist = 0x7fffffff;
+            best = 0;
+            for (let c = 0; c < colorCount; c++) {
+              const dr = rq - pr[c];
+              const dg = gq - pg[c];
+              const db = bq - pb[c];
+              const dist = (dr * dr * 2) + (dg * dg * 4) + (db * db * 3);
+              if (dist < bestDist) {
+                bestDist = dist;
+                best = c;
+                if (dist === 0) break;
+              }
             }
+            cache[key] = best;
           }
-          lut[idx++] = best;
+          indices[outIdx++] = best;
+          p += 4;
         }
       }
-    }
-    return lut;
-  }
-
-  function mapFrameWithBayer(rgba, width, height, lut, ditherStrength) {
-    const indices = new Uint8Array(width * height);
-    let p = 0;
-    let outIdx = 0;
-    for (let y = 0; y < height; y++) {
-      const rowOffset = (y & 3) << 2;
-      for (let x = 0; x < width; x++) {
-        const d = BAYER_4X4[rowOffset | (x & 3)] * ditherStrength;
-        let r = (rgba[p] + d + 0.5) | 0;
-        let g = (rgba[p + 1] + d + 0.5) | 0;
-        let b = (rgba[p + 2] + d + 0.5) | 0;
-        if (r < 0) r = 0; else if (r > 255) r = 255;
-        if (g < 0) g = 0; else if (g > 255) g = 255;
-        if (b < 0) b = 0; else if (b > 255) b = 255;
-        indices[outIdx++] = lut[((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)];
-        p += 4;
-      }
-    }
-    return indices;
+      return indices;
+    };
   }
 
   function lzwEncode(indices, minCodeSize, chunks) {
@@ -306,19 +353,26 @@
     chunks.push(new Uint8Array(buf));
   }
 
+  /**
+   * @param {Uint8ClampedArray[]|Uint8Array[]} frames
+   * @param {number} width
+   * @param {number} height
+   * @param {number|number[]} delayCs - Single delay in centiseconds or per-frame array
+   * @param {{ditherStrength?: number}} [options]
+   */
   function encodeGif(frames, width, height, delayCs, options) {
     const opts = options || {};
-    const ditherStrength = typeof opts.ditherStrength === 'number' ? opts.ditherStrength : 6;
+    const ditherStrength = typeof opts.ditherStrength === 'number' ? opts.ditherStrength : 5;
 
     const hist = buildHistogram(frames, width, height);
-    const { palette, colorCount } = medianCutPalette(hist, 255);
-    const lut = buildLut(palette, colorCount);
+    const { palette, colorCount } = buildAdaptivePalette(hist, 255);
+    const mapFrame = createRgb666Mapper(palette, colorCount);
 
     const header = [];
     header.push(0x47, 0x49, 0x46, 0x38, 0x39, 0x61); // GIF89a
     writeShort(header, width);
     writeShort(header, height);
-    header.push(0xf7, 0x00, 0x00); // Global Color Table (256 colors)
+    header.push(0xf7, 0x00, 0x00); // Global Color Table (256 entries)
     for (let i = 0; i < palette.length; i++) header.push(palette[i]);
 
     // Netscape 2.0 infinite loop
@@ -329,11 +383,11 @@
     );
 
     const chunks = [new Uint8Array(header)];
-    const delay = Math.max(2, Math.round(delayCs));
+    const isDelayArr = Array.isArray(delayCs);
     let prevIndices = null;
 
     for (let f = 0; f < frames.length; f++) {
-      const currIndices = mapFrameWithBayer(frames[f], width, height, lut, ditherStrength);
+      const currIndices = mapFrame(frames[f], width, height, ditherStrength);
 
       let minX = 0, minY = 0, maxX = width - 1, maxY = height - 1;
       let useTrans = false;
@@ -354,7 +408,6 @@
         }
 
         if (maxX < minX) {
-          // Identical frame — emit 1x1 transparent pixel to preserve timing
           minX = 0; minY = 0; maxX = 0; maxY = 0;
           frameData = new Uint8Array([TRANSPARENT_INDEX]);
           useTrans = true;
@@ -376,14 +429,13 @@
 
       const cropW = maxX - minX + 1;
       const cropH = maxY - minY + 1;
+      const frameDelay = Math.max(2, Math.round(isDelayArr ? (delayCs[f] || 4) : delayCs));
 
       const desc = [];
-      // Graphic Control Extension: disposal = 1 (do not dispose), transparent flag if frame > 0
       desc.push(0x21, 0xf9, 0x04, useTrans ? 0x05 : 0x04);
-      writeShort(desc, delay);
+      writeShort(desc, frameDelay);
       desc.push(useTrans ? TRANSPARENT_INDEX : 0x00, 0x00);
 
-      // Image Descriptor
       desc.push(0x2c);
       writeShort(desc, minX);
       writeShort(desc, minY);
@@ -396,7 +448,7 @@
       prevIndices = currIndices;
     }
 
-    chunks.push(new Uint8Array([0x3b])); // Trailer
+    chunks.push(new Uint8Array([0x3b]));
 
     let totalLen = 0;
     for (let i = 0; i < chunks.length; i++) totalLen += chunks[i].length;
