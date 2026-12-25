@@ -206,20 +206,12 @@ def convert_to_gif(ffmpeg: str, src: Path, dst: Path, fps_override: int = 0, max
     filters: List[str] = []
 
     target_fps = fps_override
-    if target_fps <= 0:
-        if duration > 12:
-            target_fps = 15
-        elif src_fps > 25:
-            target_fps = 25
+    if target_fps <= 0 and src_fps > 30:
+        target_fps = 30
     if target_fps > 0:
         filters.append(f"fps={target_fps}")
 
     target_width = max_width_override
-    if target_width <= 0:
-        if duration > 12 and width > 480:
-            target_width = 480
-        elif width > 720:
-            target_width = 720
     if target_width > 0:
         filters.append(f"scale={target_width}:-1:flags=lanczos")
 

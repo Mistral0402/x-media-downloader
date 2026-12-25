@@ -24,7 +24,7 @@
 | 使用形态 | 适用场景 | 需要安装？ | GIF 画质引擎 | 快速入口 |
 | :--- | :--- | :---: | :--- | :--- |
 | **🌐 在线网页版** | 电脑 & 手机浏览器即开即用 | **免安装** | 自研 K-Means + RGB666 + Bayer 抖动 | [一键打开网页版 →](https://mistral0402.github.io/x-media-downloader/) |
-| **📱 手机端 APK** | 在 X App 里直接点「分享」下载 | 安装 APK（~4.6 MB） | 端上纯 Kotlin（K-Means + RGB666） | [下载 v2.2.0 APK →](https://github.com/Mistral0402/x-media-downloader/releases/latest) |
+| **📱 手机端 APK** | 在 X App 里直接点「分享」下载 | 安装 APK（~4.6 MB） | 端上纯 Kotlin（K-Means + RGB666） | [下载 v2.3.0 APK →](https://github.com/Mistral0402/x-media-downloader/releases/latest) |
 | **💻 本地网页 / CLI** | 批量下载 & 本地 FFmpeg | Node 18+ 或系统自带终端 | 本地 FFmpeg 双阶段调色板 | `start-web.bat` / `x-dl.ps1` |
 | **🤖 AI 插件** | Antigravity / Claude Code / Cursor | 克隆到插件目录 | 粘贴 X 链接自动提取 | `plugin.json` + `SKILL.md` |
 
@@ -32,7 +32,7 @@
 
 ## 核心亮点
 
-- **高还原 GIF 引擎（v2.2.0）**：采用两阶段 Median-Cut + K-Means 255 色专属调色板、18-bit RGB666 精确色彩查找、4×4 Bayer 有序抖动与帧间透明差分压缩——渐变平滑无色块、边缘清晰锐利、体积仅约 1 MB。
+- **高还原 GIF 引擎（v2.3.0）**：采用两阶段 Median-Cut + K-Means 255 色专属调色板、18-bit RGB666 精确色彩查找、4×4 Bayer 有序抖动与帧间透明差分压缩——渐变平滑无色块、边缘清晰锐利、体积仅约 1 MB。
 - **原速丝滑流畅度**：短动图自动通过浏览器原生逐帧捕获（`requestVideoFrameCallback`）保留原始帧间隔，配合中点对齐采样消除循环卡顿。
 - **格式随心选**：支持单独下载原版 `.mp4`、高清 `.gif`，或 **MP4 + GIF 同时下载**；纯图推文自动提取 `orig` 原图。
 - **零第三方包依赖**：无需 `npm install`、无需 `pip install`，纯标准库开箱即用。
@@ -50,7 +50,7 @@
 
 ### 📱 2. 手机端 Android APK（支持 Android 7.0 – 15）
 
-1. 前往 [Releases](https://github.com/Mistral0402/x-media-downloader/releases/latest) 下载 **`x-media-downloader-v2.2.0.apk`** 并安装；
+1. 前往 [Releases](https://github.com/Mistral0402/x-media-downloader/releases/latest) 下载 **`x-media-downloader-v2.3.0.apk`** 并安装；
 2. 在手机 **X App** 中点击 **分享 → X 动图视频下载**（或复制链接后打开粘贴）；
 3. 选择 **下载 MP4** / **下载 GIF** / **都下载**，文件自动保存到手机相册（`Movies/XMediaDownloader` 与 `Pictures/XMediaDownloader`）。
 

@@ -296,23 +296,12 @@ function Convert-Mp4ToGif {
     $filters = @()
 
     $targetFps = $OverrideFps
-    if ($targetFps -le 0) {
-        if ($info.DurationSec -gt 12) {
-            $targetFps = 15
-        } elseif ($info.Fps -gt 25) {
-            $targetFps = 25
-        }
+    if ($targetFps -le 0 -and $info.Fps -gt 30) {
+        $targetFps = 30
     }
     if ($targetFps -gt 0) { $filters += "fps=$targetFps" }
 
     $targetWidth = $OverrideMaxWidth
-    if ($targetWidth -le 0) {
-        if ($info.DurationSec -gt 12 -and $info.Width -gt 480) {
-            $targetWidth = 480
-        } elseif ($info.Width -gt 720) {
-            $targetWidth = 720
-        }
-    }
     if ($targetWidth -gt 0) { $filters += "scale=${targetWidth}:-1:flags=lanczos" }
 
     $preFilter = if ($filters.Count -gt 0) { ($filters -join ',') + ',' } else { '' }

@@ -24,7 +24,7 @@
 | Platform | Best For | Install Needed? | GIF Engine | Quick Entry |
 | :--- | :--- | :---: | :--- | :--- |
 | **🌐 Online Web App** | PC & Mobile browsers | **None** | Studio JS (K-Means + RGB666 + Bayer) | [Launch Web App →](https://mistral0402.github.io/x-media-downloader/) |
-| **📱 Android APK** | Share directly from X app | Install APK (~4.6 MB) | On-device Kotlin (K-Means + RGB666 + Bayer) | [Download v2.2.0 APK →](https://github.com/Mistral0402/x-media-downloader/releases/latest) |
+| **📱 Android APK** | Share directly from X app | Install APK (~4.6 MB) | On-device Kotlin (K-Means + RGB666 + Bayer) | [Download v2.3.0 APK →](https://github.com/Mistral0402/x-media-downloader/releases/latest) |
 | **💻 Local Web / CLI** | Batch scripts & FFmpeg HD | Node 18+ or PowerShell/Python | Local FFmpeg two-pass palette | `start-web.bat` / `x-dl.ps1` |
 | **🤖 AI Agent Plugin** | Antigravity / Claude Code / Cursor | Clone into plugins dir | Auto-trigger on pasted X links | `plugin.json` + `SKILL.md` |
 
@@ -32,7 +32,7 @@
 
 ## Highlights
 
-- **Studio-Quality GIF Engine (v2.2.0)**: Two-pass Median-Cut + K-Means 255-color adaptive palette, 18-bit RGB666 perceptual lookup, 4×4 Bayer ordered dithering, and inter-frame diff transparency — sharp edges, smooth gradients, ~1 MB compact size.
+- **Studio-Quality GIF Engine (v2.3.0)**: Two-pass Median-Cut + K-Means 255-color adaptive palette, 18-bit RGB666 perceptual lookup, 4×4 Bayer ordered dithering, and inter-frame diff transparency — sharp edges, smooth gradients, ~1 MB compact size.
 - **Native Frame Smoothness**: Captures exact native video frame timing via `requestVideoFrameCallback` (short clips) and midpoint-aligned seeking to eliminate frame drops and loop hitches.
 - **Flexible Formats**: Save original `.mp4`, high-quality `.gif`, or **both** (plus full-resolution `orig` photos for image posts).
 - **Zero External Dependencies**: No `npm install`, no `pip install`, no bloated native JNI binaries.
@@ -50,7 +50,7 @@ Open **[https://mistral0402.github.io/x-media-downloader/](https://mistral0402.g
 
 ### 📱 2. Android App (Android 7.0 – 15)
 
-1. Download **`x-media-downloader-v2.2.0.apk`** from [Releases](https://github.com/Mistral0402/x-media-downloader/releases/latest) and install it.
+1. Download **`x-media-downloader-v2.3.0.apk`** from [Releases](https://github.com/Mistral0402/x-media-downloader/releases/latest) and install it.
 2. Inside the **X** app, tap **Share → X Media Downloader** (or copy & paste the link).
 3. Choose **MP4**, **GIF**, or **MP4 + GIF** — files save directly into your phone Gallery (`Movies/XMediaDownloader` & `Pictures/XMediaDownloader`).
 
