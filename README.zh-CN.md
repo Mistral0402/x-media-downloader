@@ -5,7 +5,9 @@
 <h1 align="center">X Media Downloader</h1>
 
 <p align="center">
-  <strong>零依赖独立命令行工具</strong>（支持 Windows / macOS / Linux，可完全脱离 Antigravity 使用）+ <strong>AI Agent 插件</strong>（支持 Antigravity、Claude Code、Cursor、Codex）：一键提取 X（Twitter）推文中的视频、动图与高清图片，支持自由选择下载原版 MP4、高清 GIF，或两者都下载。
+  全平台 <strong>X（Twitter）视频、动图与原图下载工具</strong>：
+  <strong>电脑端网页版</strong> · <strong>手机端 Android APK</strong> · <strong>独立命令行工具</strong> · <strong>AI Agent 插件</strong>。
+  粘贴或分享 X 推文链接，一键选择下载原版 MP4、高清 GIF，或两者都下载。
 </p>
 
 <p align="center">
@@ -14,80 +16,79 @@
 
 ---
 
-## 核心特性
+## 1. 电脑端网页版（Windows / macOS / Linux）
 
-- **完全独立运行，不依赖 Antigravity**：提供 Windows 原生 PowerShell 脚本（`x-dl.ps1`）、macOS/Linux 脚本（`x-dl.sh`）和跨平台 Python 3 标准库脚本（`x_dl.py`），**无需安装任何 `pip` 或 `npm` 第三方包**。
-- **交互式选择格式 & 命令行参数**：粘贴推文链接即可选择：
-  1. **两者都下载**（原版 `.mp4` + 转换后的高清 `.gif`）
-  2. **仅下载 GIF**（`.gif`）
-  3. **仅下载视频**（原版 `.mp4`）
-  （纯图片推文自动保存最高清晰度 `orig` 原图。）
-- **多接口自动容错**：依次通过 FxTwitter、VxTwitter、Twitter Syndication 接口提取最高码率 MP4，支持一条推文包含多个 GIF / 视频的批量下载。
-- **高质量两阶段 GIF 转换**：采用 FFmpeg `palettegen` + `paletteuse` 调色板算法保证画质；12 秒以内短动图保留原帧率与清晰度，长视频自动适配为 480px / 15fps 防止体积过大。
-- **同时兼容 AI 插件生态**：直接可作为 **Antigravity 插件** 安装（粘贴 X 链接自动提取，遇到需登录推文还可自动回退浏览器提取），也可作为标准 Skill 用于 Claude Code / Cursor / Codex。
+基于 Node.js 18+ 原生标准库构建（**无需 `npm install`**），自动识别 Windows 系统代理并调用本机 FFmpeg 生成高清 GIF。
 
----
+### 一键启动
 
-## 快速开始（脱离 Antigravity 独立运行）
+- **Windows**：直接双击 `start-web.bat`（或在终端运行 `node web/server.js`）
+- **macOS / Linux**：运行 `./start-web.sh`（或 `node web/server.js`）
 
-### 1. 获取代码
-
-```bash
-git clone https://github.com/Mistral0402/x-media-downloader.git
-cd x-media-downloader
-```
-
-### 2. 直接运行
-
-#### Windows（PowerShell，无需安装 Python 或任何依赖）
-
-交互模式（自动提取并在终端中让你选 1 / 2 / 3）：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/username/status/1234567890"
-```
-
-指定格式一步下载：
-
-```powershell
-# 仅下载 GIF 动图
-powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/username/status/1234567890" -Mode gif
-
-# 仅下载原版 MP4 视频（甚至不需要安装 FFmpeg）
-powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/username/status/1234567890" -Mode mp4
-
-# 视频和 GIF 都下载到指定目录
-powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/username/status/1234567890" -Mode both -OutputDir .\downloads
-```
-
-#### macOS / Linux（Bash / Python 3 标准库，无需 pip 安装）
-
-```bash
-# 交互模式
-./x-dl.sh "https://x.com/username/status/1234567890"
-
-# 或直接运行 Python 版（Windows / macOS / Linux 通用）
-python3 x_dl.py "https://x.com/username/status/1234567890" --mode both -o ./downloads
-```
-
-### 关于 FFmpeg（仅转 GIF 时需要）
-
-如果只下载原版 `.mp4` 或图片，**不需要安装任何额外软件**。如需转换为 `.gif`，请安装 FFmpeg：
-
-- **Windows**：`winget install Gyan.FFmpeg`（脚本也会自动搜索 PATH 及常见安装目录中的 `ffmpeg.exe`）
-- **macOS**：`brew install ffmpeg`
-- **Linux**：`sudo apt install ffmpeg`
+启动后自动打开 **http://127.0.0.1:8765**：
+- 粘贴推文链接自动提取多动图、多视频和高清原图
+- 网页内实时循环预览每一项视频/动图
+- 支持单条下载或一键批量 **全部下载 MP4** / **全部下载 GIF** / **全部下载 MP4 + GIF**
+- 可自定义 GIF 宽度（720px / 480px / 320px）与帧率（25 / 15 / 10 fps）
+- 同时兼容纯静态托管模式（内置纯 JS GIF 编码器）
 
 ---
 
-## 作为 AI 插件使用（可选）
+## 2. 手机端 Android APK（原生 Kotlin 应用）
 
-### Antigravity 插件安装
+超轻量原生安卓客户端（约 4.6 MB，支持 Android 7.0 – 15，Material 3 深色界面）：
 
-克隆到全局插件目录即可：
+- **X App 直接分享下载**：在手机 X App 中点击 **分享 -> X 动图视频下载**，自动打开并提取全部媒体
+- **一键粘贴提取**：支持剪贴板粘贴与回车快速提取
+- **手机端离线转 GIF**：使用 Android 原生 `MediaMetadataRetriever` + 纯 Kotlin GIF89a 编码器，无需额外安装任何插件或 FFmpeg，并支持高清 / 均衡 / 表情包三档清晰度
+- **直接保存到手机相册**：MP4 保存到 `Movies/XMediaDownloader/`，GIF 与原图保存到 `Pictures/XMediaDownloader/`，相册与微信表情可直接读取
+- **自动中英双语界面**：中文手机自动显示为「X 动图视频下载」
+
+### 下载安装 APK
+
+前往 [GitHub Releases](https://github.com/Mistral0402/x-media-downloader/releases) 页面直接下载 `x-media-downloader-v2.0.0.apk` 安装到手机即可。
+
+### 本地自行编译
+
+```bash
+cd android
+gradle testReleaseUnitTest assembleRelease
+```
+
+*(同时配置了 `.github/workflows/build-android.yml`，推送代码到 GitHub 会自动在云端运行测试并打包 APK。)*
+
+---
+
+## 3. 独立命令行工具（零依赖）
+
+### Windows（PowerShell）
 
 ```powershell
-# Windows (PowerShell)
+# 交互式选择：1. 都下载 / 2. 仅 GIF / 3. 仅 MP4
+powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/用户名/status/推文ID"
+
+# 直接指定格式一步下载
+powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/用户名/status/推文ID" -Mode gif
+```
+
+### macOS / Linux / Python 3（仅用标准库）
+
+```bash
+./x-dl.sh "https://x.com/用户名/status/推文ID"
+# 或
+python3 x_dl.py "https://x.com/用户名/status/推文ID" --mode both -o ./downloads
+```
+
+> **FFmpeg 说明**：电脑端只下载原版 `.mp4` 或原图无需安装任何依赖；如需转 `.gif`，安装 FFmpeg 即可（Windows：`winget install Gyan.FFmpeg`，macOS：`brew install ffmpeg`，Linux：`sudo apt install ffmpeg`）。手机端 APK 内置端上编码器，无需安装 FFmpeg。
+
+---
+
+## 4. Antigravity 插件与其他 AI Agent
+
+克隆到 Antigravity 全局插件目录即可：
+
+```powershell
+# Windows
 git clone https://github.com/Mistral0402/x-media-downloader.git "$env:USERPROFILE\.gemini\config\plugins\x-media-downloader"
 ```
 
@@ -96,50 +97,26 @@ git clone https://github.com/Mistral0402/x-media-downloader.git "$env:USERPROFIL
 git clone https://github.com/Mistral0402/x-media-downloader.git ~/.gemini/config/plugins/x-media-downloader
 ```
 
-安装后，直接在 Antigravity 对话中粘贴 `https://x.com/.../status/...` 链接即可自动触发提取并弹出格式选择。
-
-### Claude Code / Cursor / Codex
-
-将 `skills/x-media-downloader/` 与根目录脚本放入对应的 Skills 目录，或直接让 Agent 读取 `skills/x-media-downloader/SKILL.md` 即可调用。
+安装后在对话中直接粘贴 X 链接即可自动触发提取（遇到需登录的私密推文会自动回退浏览器登录态提取）。同时也支持 Claude Code / Cursor / Codex 作为标准 Skill 使用。
 
 ---
 
-## 命令行参数说明
-
-| PowerShell (`x-dl.ps1`) | Python / Bash (`x_dl.py` / `x-dl.sh`) | 说明 |
-| :--- | :--- | :--- |
-| `-Url <url>`（或位置参数） | `<url>` | X / Twitter 推文链接 |
-| `-Mode mp4\|gif\|both` | `-m, --mode mp4\|gif\|both` | 下载模式（不填则交互选择） |
-| `-OutputDir <dir>` | `-o, --output-dir <dir>` | 输出目录（默认 `./x-media-<推文ID>`） |
-| `-Prefix <name>` | `--prefix <name>` | 文件名前缀（默认自动为 `gif` 或 `media`） |
-| `-Fps <int>` | `--fps <int>` | 自定义 GIF 帧率（`0` 为自动） |
-| `-MaxWidth <int>` | `--max-width <int>` | 自定义 GIF 最大宽度（`0` 为自动） |
-| `-FfmpegPath <path>` | `--ffmpeg <path>` | 手动指定 `ffmpeg` 可执行文件路径 |
-| `-Json` | `--json` | 输出 JSON 结构化结果 |
-
----
-
-## 目录结构
+## 项目结构
 
 ```text
 x-media-downloader/
-├── x-dl.ps1                               # Windows 独立命令行版（零依赖）
-├── x-dl.sh                                # macOS / Linux 独立命令行入口
-├── x_dl.py                                # 跨平台 Python 3 独立版（仅用标准库）
+├── web/
+│   ├── server.js                          # 零依赖 Node.js 后端（自动代理 + FFmpeg GIF 引擎）
+│   └── public/
+│       ├── index.html                     # 电脑端网页界面（支持本地服务与静态模式）
+│       └── gif-encoder.js                 # 静态模式纯 JS GIF89a 编码器
+├── start-web.bat / start-web.sh           # 一键启动电脑端网页脚本
+├── android/                               # 原生 Kotlin Android Studio / Gradle 工程（APK 源码）
+├── .github/workflows/build-android.yml    # GitHub Actions 自动编译测试 APK 工作流
+├── x-dl.ps1 / x-dl.sh / x_dl.py           # 零依赖跨平台命令行工具
 ├── plugin.json                            # Antigravity 插件清单
-├── README.md                              # 英文文档
-├── README.zh-CN.md                        # 中文文档
-├── LICENSE                                # MIT 开源协议
-├── assets/
-│   └── logo.svg                           # 插件图标
-├── rules/
-│   └── AGENTS.md                          # AI Agent 自动触发规则
-└── skills/
-    └── x-media-downloader/
-        ├── SKILL.md                       # AI Agent 技能文档
-        └── scripts/
-            ├── save_x_media.ps1           # 离线 MP4 转 GIF/MP4 辅助脚本（Windows）
-            └── save_x_media.sh            # 离线 MP4 转 GIF/MP4 辅助脚本（macOS / Linux）
+├── rules/AGENTS.md                        # AI Agent 自动触发规则
+└── skills/x-media-downloader/             # AI Agent 技能文档与离线转换辅助脚本
 ```
 
 ## 开源协议
