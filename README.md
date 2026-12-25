@@ -5,7 +5,7 @@
 <h1 align="center">X Media Downloader</h1>
 
 <p align="center">
-  An <strong>Antigravity</strong> plugin that automatically extracts videos and GIFs from X (Twitter) post links, letting you choose to save original MP4 videos, high-quality animated GIFs, or both.
+  <strong>Zero-dependency standalone CLI</strong> (Windows / macOS / Linux) + <strong>AI Agent Plugin</strong> (Antigravity, Claude Code, Cursor, Codex) to download videos, animated GIFs, and photos from X (Twitter) posts — with interactive choices to save original MP4s, high-quality GIFs, or both.
 </p>
 
 <p align="center">
@@ -16,61 +16,116 @@
 
 ## Features
 
-- **Paste & Auto-Extract**: Simply paste any `https://x.com/*/status/*` or `https://twitter.com/*/status/*` URL in chat — the bundled rule automatically triggers extraction without asking what you want to do with the link.
-- **Interactive Format Picker**: Choose right after extraction whether to save:
-  - **Both** (original `.mp4` + converted high-quality `.gif`)
-  - **GIF only** (`.gif`)
-  - **Video only** (original `.mp4`)
-  - Or specify the format directly alongside the URL (e.g. `https://x.com/... save as gif`) to skip the prompt.
-- **Multi-Media & Login-Safe**: Uses Antigravity's built-in browser subagent to handle multi-GIF/multi-video posts, HLS/progressive streams, and authenticated or age-gated tweets.
-- **High-Quality Two-Pass GIF Conversion**: Bundled PowerShell (Windows) and Bash (macOS/Linux) scripts use FFmpeg's `palettegen` + `paletteuse` pipeline for crisp colors, automatically adapting resolution and frame rate for longer videos (`> 12s`) so GIF sizes stay reasonable.
+- **Works Anywhere — No Antigravity Required**: Run directly from your terminal on Windows (`x-dl.ps1`), macOS/Linux (`x-dl.sh`), or anywhere with Python 3 (`x_dl.py`). **Zero `pip` or `npm` packages needed.**
+- **Interactive Format Choice & CLI Flags**: Paste a link and pick:
+  1. **Both** — original `.mp4` + high-quality `.gif`
+  2. **GIF only** — `.gif`
+  3. **Video only** — original `.mp4`
+  (Photos in image-only tweets are automatically saved at original `orig` resolution.)
+- **Multi-API Reliability**: Automatically falls back across FxTwitter, VxTwitter, and Twitter Syndication APIs to fetch the highest-bitrate progressive MP4 for every media item in multi-GIF / multi-video posts.
+- **High-Quality Two-Pass GIF Conversion**: Uses FFmpeg `palettegen` + `paletteuse` with adaptive scaling (keeps crisp native resolution/FPS for short clips `<= 12s`; automatically scales longer videos to 480px / 15fps to keep GIF sizes reasonable).
+- **AI Agent Ready**: Also ships as a drop-in **Antigravity plugin** (`plugin.json` + auto-trigger `AGENTS.md` + `SKILL.md`) and standard **Agent Skill** for Claude Code, Cursor, or Codex — with browser fallback for login-gated tweets.
 
-## Prerequisites
+---
 
-- [Google Antigravity](https://antigravity.google/)
-- **FFmpeg** (required only for `.gif` conversion; `.mp4`-only downloads work without FFmpeg):
-  - **Windows**: `winget install Gyan.FFmpeg` (or Scoop/Chocolatey)
-  - **macOS**: `brew install ffmpeg`
-  - **Linux**: `sudo apt install ffmpeg` (or your distro's package manager)
+## Quick Start (Standalone CLI — No AI Tool Needed)
 
-## Installation
+### 1. Clone or Download
 
-Clone this repository directly into your global Antigravity plugins directory:
+```bash
+git clone https://github.com/Mistral0402/x-media-downloader.git
+cd x-media-downloader
+```
 
-### Windows (PowerShell)
+### 2. Run Directly
+
+#### Windows (PowerShell — zero dependencies)
+
+Interactive mode (prompts you to choose Both / GIF / MP4):
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/username/status/1234567890"
+```
+
+Non-interactive mode:
+
+```powershell
+# Save GIFs only
+powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/username/status/1234567890" -Mode gif
+
+# Save original MP4 videos only (does not even require FFmpeg)
+powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/username/status/1234567890" -Mode mp4
+
+# Save both MP4 and GIF to a custom folder
+powershell -ExecutionPolicy Bypass -File .\x-dl.ps1 "https://x.com/username/status/1234567890" -Mode both -OutputDir .\downloads
+```
+
+#### macOS / Linux (Bash / Python 3 stdlib — zero pip packages)
+
+```bash
+# Interactive mode
+./x-dl.sh "https://x.com/username/status/1234567890"
+
+# Or run Python directly (works on Windows, macOS, and Linux)
+python3 x_dl.py "https://x.com/username/status/1234567890" --mode both -o ./downloads
+```
+
+### FFmpeg Prerequisite (GIF conversion only)
+
+Downloading `.mp4` videos and photos requires **nothing extra**. Converting videos to `.gif` requires **FFmpeg**:
+
+- **Windows**: `winget install Gyan.FFmpeg` (or Scoop / Chocolatey — `x-dl.ps1` also auto-detects `ffmpeg.exe` on PATH or common install folders)
+- **macOS**: `brew install ffmpeg`
+- **Linux**: `sudo apt install ffmpeg`
+
+---
+
+## Using as an AI Agent Plugin / Skill (Optional)
+
+### Antigravity Plugin
+
+Clone directly into your global plugins directory:
+
+```powershell
+# Windows (PowerShell)
 git clone https://github.com/Mistral0402/x-media-downloader.git "$env:USERPROFILE\.gemini\config\plugins\x-media-downloader"
 ```
 
-### macOS / Linux
-
 ```bash
+# macOS / Linux
 git clone https://github.com/Mistral0402/x-media-downloader.git ~/.gemini/config/plugins/x-media-downloader
 ```
 
-Antigravity automatically discovers plugins in `~/.gemini/config/plugins/` and enables them by default on the next turn. You can toggle or manage the plugin anytime in **Customizations / Plugins**.
+Once installed, simply paste any `https://x.com/.../status/...` link in chat — the bundled rule automatically extracts the media and lets you choose MP4, GIF, or both.
 
-## Usage
+### Claude Code / Cursor / Codex
 
-Just paste an X/Twitter post link in Antigravity:
+Copy `skills/x-media-downloader/` (and optionally `x-dl.ps1` / `x_dl.py`) into your agent's skills directory, or clone this repo and point your agent at `skills/x-media-downloader/SKILL.md`.
 
-```text
-https://x.com/username/status/1234567890
-```
+---
 
-Or include your preferred format in the same message:
+## CLI Options
 
-```text
-https://x.com/username/status/1234567890 download as gif
-https://x.com/username/status/1234567890 save mp4 only
-https://x.com/username/status/1234567890 download both video and gif
-```
+| PowerShell (`x-dl.ps1`) | Python / Bash (`x_dl.py` / `x-dl.sh`) | Description |
+| :--- | :--- | :--- |
+| `-Url <url>` (or positional) | `<url>` | X / Twitter status URL |
+| `-Mode mp4\|gif\|both` | `-m, --mode mp4\|gif\|both` | Output format (omit for interactive prompt) |
+| `-OutputDir <dir>` | `-o, --output-dir <dir>` | Destination folder (default: `./x-media-<tweet_id>`) |
+| `-Prefix <name>` | `--prefix <name>` | Filename prefix (auto `gif` or `media`) |
+| `-Fps <int>` | `--fps <int>` | Override GIF frame rate (`0` = auto) |
+| `-MaxWidth <int>` | `--max-width <int>` | Override GIF max width in px (`0` = auto) |
+| `-FfmpegPath <path>` | `--ffmpeg <path>` | Explicit path to `ffmpeg` binary |
+| `-Json` | `--json` | Print machine-readable JSON summary |
+
+---
 
 ## Project Structure
 
 ```text
 x-media-downloader/
+├── x-dl.ps1                               # Standalone Windows CLI (PowerShell, zero deps)
+├── x-dl.sh                                # Standalone macOS / Linux CLI wrapper
+├── x_dl.py                                # Standalone cross-platform CLI (Python 3 stdlib only)
 ├── plugin.json                            # Antigravity plugin manifest
 ├── README.md                              # English documentation
 ├── README.zh-CN.md                        # Chinese documentation
@@ -78,37 +133,13 @@ x-media-downloader/
 ├── assets/
 │   └── logo.svg                           # Plugin icon
 ├── rules/
-│   └── AGENTS.md                          # Always-on auto-trigger rule for X URLs
+│   └── AGENTS.md                          # Auto-trigger rule for Antigravity / AI Agents
 └── skills/
     └── x-media-downloader/
-        ├── SKILL.md                       # Extraction & conversion workflow
+        ├── SKILL.md                       # AI agent skill runbook
         └── scripts/
-            ├── save_x_media.ps1           # Windows PowerShell FFmpeg helper
-            └── save_x_media.sh            # macOS / Linux Bash FFmpeg helper
-```
-
-## Helper Script CLI (Optional)
-
-You can also run the conversion helpers standalone:
-
-**Windows (PowerShell):**
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\skills\x-media-downloader\scripts\save_x_media.ps1 `
-  -InputFiles "clip1.mp4,clip2.mp4" `
-  -OutputDir ".\output" `
-  -Mode both `
-  -Prefix gif
-```
-
-**macOS / Linux (Bash):**
-
-```bash
-bash ./skills/x-media-downloader/scripts/save_x_media.sh \
-  --mode both \
-  --output-dir ./output \
-  --prefix gif \
-  clip1.mp4 clip2.mp4
+            ├── save_x_media.ps1           # Offline MP4 -> GIF/MP4 helper (Windows)
+            └── save_x_media.sh            # Offline MP4 -> GIF/MP4 helper (macOS / Linux)
 ```
 
 ## License

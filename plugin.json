@@ -1,14 +1,14 @@
 {
   "name": "x-media-downloader",
   "displayName": "X Media Downloader",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": {
     "name": "Mistral0402",
     "url": "https://github.com/Mistral0402"
   },
   "homepage": "https://github.com/Mistral0402/x-media-downloader",
   "repository": "https://github.com/Mistral0402/x-media-downloader",
-  "description": "Automatically extract videos and GIFs from X (Twitter) post links, letting you choose to save original MP4 videos, converted high-quality GIFs, or both.",
+  "description": "Standalone CLI & Antigravity plugin to automatically extract videos, GIFs, and photos from X (Twitter) post links, with choices to save original MP4s, converted high-quality GIFs, or both.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "https://x.com/username/status/1234567890",
