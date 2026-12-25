@@ -60,7 +60,7 @@ A lightweight (~4.6 MB) native Android app (Android 7.0 – 15) built with Kotli
 
 ### Install APK
 
-Download `x-media-downloader-v2.0.0.apk` directly from the [GitHub Releases](https://github.com/Mistral0402/x-media-downloader/releases) page and install it on your Android phone.
+Download the latest APK (`x-media-downloader-v2.1.0.apk`) directly from the [GitHub Releases](https://github.com/Mistral0402/x-media-downloader/releases/latest) page and install it on your Android phone.
 
 ### Build from Source
 

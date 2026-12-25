@@ -60,7 +60,7 @@
 
 ### 下载安装 APK
 
-前往 [GitHub Releases](https://github.com/Mistral0402/x-media-downloader/releases) 页面直接下载 `x-media-downloader-v2.0.0.apk` 安装到手机即可。
+前往 [GitHub Releases](https://github.com/Mistral0402/x-media-downloader/releases/latest) 页面直接下载最新版 `x-media-downloader-v2.1.0.apk` 安装到手机即可。
 
 ### 本地自行编译
 
