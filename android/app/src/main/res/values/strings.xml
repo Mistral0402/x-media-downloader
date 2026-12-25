@@ -21,4 +21,8 @@
     <string name="quality_hd">Max Original (Unscaled · 30fps)</string>
     <string name="quality_balanced">HD (720px · 25fps)</string>
     <string name="quality_sticker">Compact (480px · 15fps)</string>
+    <string name="compress_default">GIF Compression: 0% (Original)</string>
+    <string name="compress_light">GIF Compression: %1$d%% (Near-lossless, native res)</string>
+    <string name="compress_medium">GIF Compression: %1$d%% (HD balanced)</string>
+    <string name="compress_heavy">GIF Compression: %1$d%% (Compact small file)</string>
 </resources>
