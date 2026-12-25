@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="icon" type="image/svg+xml" href="./logo.svg" />
   <title>X Media Downloader — X/Twitter 视频与动图提取工具</title>
   <style>
     :root {
@@ -425,22 +427,25 @@
       }
 
       async function detectMode() {
-        try {
-          const res = await fetch('/api/health', { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.ok) {
-              isLocalServer = true;
-              ffmpegAvailable = Boolean(data.ffmpegAvailable);
-              modeText.textContent = ffmpegAvailable
-                ? '本地服务模式 · FFmpeg 高清引擎已就绪'
-                : '本地服务模式 · 未检测到 FFmpeg（仅 MP4/原图）';
-              return;
+        const isLocalHost = ['127.0.0.1', 'localhost', '::1'].includes(window.location.hostname);
+        if (isLocalHost) {
+          try {
+            const res = await fetch('/api/health', { cache: 'no-store' });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.ok) {
+                isLocalServer = true;
+                ffmpegAvailable = Boolean(data.ffmpegAvailable);
+                modeText.textContent = ffmpegAvailable
+                  ? '本地服务模式 · FFmpeg 高清引擎已就绪'
+                  : '本地服务模式 · 未检测到 FFmpeg（仅 MP4/原图）';
+                return;
+              }
             }
-          }
-        } catch {}
+          } catch {}
+        }
         isLocalServer = false;
-        modeText.textContent = '纯网页模式 · 浏览器直连提取';
+        modeText.textContent = '在线网页模式 · 浏览器直连（支持 MP4 与 GIF）';
       }
 
       function parseXUrl(raw) {
@@ -533,8 +538,8 @@
         triggerDownloadBlob(blob, `${base}.${ext}`);
       }
 
-      async function convertVideoUrlToGifInBrowser(videoUrl, targetFps, targetMaxWidth) {
-        const res = await fetch(videoUrl);
+      async function convertVideoUrlToGifInBrowser(videoUrl, targetFps, targetMaxWidth, onProgress) {
+        const res = await fetch(videoUrl, { mode: 'cors' });
         if (!res.ok) throw new Error(`下载视频失败 (HTTP ${res.status})`);
         const blob = await res.blob();
         const objUrl = URL.createObjectURL(blob);
@@ -543,6 +548,7 @@
           const video = document.createElement('video');
           video.muted = true;
           video.playsInline = true;
+          video.preload = 'auto';
           video.src = objUrl;
           await new Promise((resolve, reject) => {
             video.onloadedmetadata = resolve;
@@ -571,9 +577,12 @@
             });
             ctx.drawImage(video, 0, 0, w, h);
             frames.push(ctx.getImageData(0, 0, w, h).data);
+            if (onProgress) onProgress(Math.round(((i + 1) / frameCount) * 85));
           }
 
+          if (onProgress) onProgress(95);
           const gifBytes = window.SimpleGifEncoder.encodeGif(frames, w, h, Math.round(100 / fps));
+          if (onProgress) onProgress(100);
           return new Blob([gifBytes], { type: 'image/gif' });
         } finally {
           URL.revokeObjectURL(objUrl);
@@ -592,7 +601,7 @@
             if (isLocalServer) {
               await downloadViaServer(item, idx, 'photo');
             } else {
-              const r = await fetch(item.url);
+              const r = await fetch(item.url, { mode: 'cors' });
               triggerDownloadBlob(await r.blob(), `${base}.jpg`);
             }
             showStatus(`已下载第 ${idx} 张原图`, 'success');
@@ -603,7 +612,8 @@
             if (isLocalServer) {
               await downloadViaServer(item, idx, 'mp4');
             } else {
-              const r = await fetch(item.url);
+              const r = await fetch(item.url, { mode: 'cors' });
+              if (!r.ok) throw new Error(`MP4 下载失败 (HTTP ${r.status})`);
               triggerDownloadBlob(await r.blob(), `${base}.mp4`);
             }
           }
@@ -614,7 +624,10 @@
               const gifBlob = await convertVideoUrlToGifInBrowser(
                 item.url,
                 Number(fpsSelect.value),
-                Number(maxWidthSelect.value)
+                Number(maxWidthSelect.value),
+                (pct) => {
+                  if (btnEl) btnEl.textContent = `转换 GIF (${pct}%)...`;
+                }
               );
               triggerDownloadBlob(gifBlob, `${base}.gif`);
             }
@@ -697,11 +710,13 @@
           wrap.className = 'media-wrap';
           if (item.kind === 'photo') {
             const img = document.createElement('img');
+            img.crossOrigin = 'anonymous';
             img.src = previewSrc;
             img.alt = `Photo ${idx}`;
             wrap.appendChild(img);
           } else {
             const video = document.createElement('video');
+            video.crossOrigin = 'anonymous';
             video.src = previewSrc;
             video.controls = true;
             video.loop = true;
