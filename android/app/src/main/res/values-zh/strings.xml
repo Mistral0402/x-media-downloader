@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">X 动图视频下载</string>
+    <string name="subtitle">粘贴链接或直接从 X 分享至此，一键保存原版 MP4、GIF 或两者都下载</string>
+    <string name="hint_url">粘贴 X / Twitter 推文链接...</string>
+    <string name="btn_paste">粘贴</string>
+    <string name="btn_extract">立即提取</string>
+    <string name="btn_all_both">全部 MP4+GIF</string>
+    <string name="btn_all_gif">全部 GIF</string>
+    <string name="btn_all_mp4">全部 MP4</string>
+    <string name="btn_mp4">下载 MP4</string>
+    <string name="btn_gif">下载 GIF</string>
+    <string name="btn_both">MP4 + GIF 都下载</string>
+    <string name="btn_photo">保存原图</string>
+    <string name="status_extracting">正在提取推文媒体...</string>
+    <string name="status_invalid_url">请输入有效的 X / Twitter 推文链接</string>
+    <string name="status_downloading_mp4">正在下载第 %1$d 个原版 MP4...</string>
+    <string name="status_converting_gif">正在将第 %1$d 项转为 GIF（%2$d%%）...</string>
+    <string name="status_saved">已保存到手机相册（%1$s）</string>
+    <string name="gif_quality_label">GIF 清晰度：</string>
+    <string name="quality_hd">高清（480px · 15fps）</string>
+    <string name="quality_balanced">均衡（360px · 12fps）</string>
+    <string name="quality_sticker">表情包小体积（280px · 10fps）</string>
+</resources>
