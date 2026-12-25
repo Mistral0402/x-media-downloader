@@ -25,7 +25,7 @@ Zero `npm install` needed — powered by Node.js standard library (`node 18+`) w
 - **Windows**: Double-click `start-web.bat` (or run `node web/server.js`)
 - **macOS / Linux**: Run `./start-web.sh` (or `node web/server.js`)
 
-Then open **http://127.0.0.1:8765** in your browser:
+Then open `http://127.0.0.1:8765` in your browser (it opens automatically after the local server starts):
 - Paste any X/Twitter link (auto-extracts multi-GIF, multi-video, and photo posts)
 - Live autoplay preview for every item
 - Per-item and one-click batch buttons: **Download MP4**, **Download GIF**, or **Download Both (MP4 + GIF)**

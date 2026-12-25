@@ -10,7 +10,6 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo Starting X Media Downloader Web UI at http://127.0.0.1:8765 ...
-start "" "http://127.0.0.1:8765"
-node "%~dp0web\server.js"
+echo Starting X Media Downloader Web UI...
+node "%~dp0web\server.js" --open
 pause
