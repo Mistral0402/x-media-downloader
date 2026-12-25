@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">X Media Downloader</string>
+    <string name="subtitle">Paste or share an X / Twitter link to save MP4, GIF, or both</string>
+    <string name="hint_url">https://x.com/user/status/1234567890</string>
+    <string name="btn_paste">Paste</string>
+    <string name="btn_extract">Extract</string>
+    <string name="btn_all_both">All (MP4 + GIF)</string>
+    <string name="btn_all_gif">All GIF</string>
+    <string name="btn_all_mp4">All MP4</string>
+    <string name="btn_mp4">MP4</string>
+    <string name="btn_gif">GIF</string>
+    <string name="btn_both">MP4 + GIF</string>
+    <string name="btn_photo">Save Photo</string>
+    <string name="status_extracting">Extracting media from X...</string>
+    <string name="status_invalid_url">Please enter a valid X / Twitter post URL</string>
+    <string name="status_downloading_mp4">Downloading MP4 #%1$d...</string>
+    <string name="status_converting_gif">Converting #%1$d to GIF (%2$d%%)...</string>
+    <string name="status_saved">Saved to Gallery (%1$s)</string>
+    <string name="gif_quality_label">GIF Quality:</string>
+    <string name="quality_hd">HD (480px · 15fps)</string>
+    <string name="quality_balanced">Balanced (360px · 12fps)</string>
+    <string name="quality_sticker">Compact (280px · 10fps)</string>
+</resources>
