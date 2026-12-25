@@ -34,14 +34,17 @@ object AndroidGifConverter {
             val displayW = if (rotation == 90 || rotation == 270) srcH else srcW
             val displayH = if (rotation == 90 || rotation == 270) srcW else srcH
 
-            val scale = if (displayW > preset.maxWidth) preset.maxWidth.toFloat() / displayW.toFloat() else 1f
+            val scale = if (preset.maxWidth > 0 && displayW > preset.maxWidth) {
+                preset.maxWidth.toFloat() / displayW.toFloat()
+            } else {
+                1f
+            }
             val outW = max(16, (displayW * scale).roundToInt())
             val outH = max(16, (displayH * scale).roundToInt())
 
             val effectiveDurationMs = min(durationMs, 15_000L)
-            val fps = if (effectiveDurationMs > 8_000L) min(preset.fps, 15) else preset.fps
-            val frameCount = max(1, min(200, ((effectiveDurationMs / 1000.0) * fps).roundToInt()))
-            val delayCs = max(2, (100.0 / fps).roundToInt())
+            val fps = if (effectiveDurationMs > 10_000L) min(preset.fps, 20) else preset.fps
+            val frameCount = max(1, min(300, ((effectiveDurationMs / 1000.0) * fps).roundToInt()))
 
             BufferedOutputStream(FileOutputStream(gifFile), 64 * 1024).use { bos ->
                 val encoder = AnimatedGifEncoder(bos, outW, outH, loopCount = 0)
@@ -63,14 +66,17 @@ object AndroidGifConverter {
                 encoder.preparePalette()
                 encoder.start()
 
-                // Pass 2: Midpoint-aligned streaming encode (prevents end-of-loop hitch)
+                // Pass 2: Midpoint-aligned streaming encode with cumulative centisecond rounding (exact 30fps timing)
                 val pixels = IntArray(outW * outH)
                 for (i in 0 until frameCount) {
                     val timeUs = if (frameCount == 1) 0L else (((i + 0.5) / frameCount) * effectiveDurationMs * 1000.0).toLong()
                     val bmp = extractScaledFrame(retriever, timeUs, outW, outH) ?: continue
                     bmp.getPixels(pixels, 0, outW, 0, 0, outW, outH)
                     bmp.recycle()
-                    encoder.addFrame(pixels, delayCs)
+                    val csStart = ((i.toDouble() / fps) * 100.0).roundToInt()
+                    val csEnd = (((i + 1).toDouble() / fps) * 100.0).roundToInt()
+                    val frameDelayCs = max(2, csEnd - csStart)
+                    encoder.addFrame(pixels, frameDelayCs)
                     onProgress(20 + (((i + 1) * 80) / frameCount))
                 }
 

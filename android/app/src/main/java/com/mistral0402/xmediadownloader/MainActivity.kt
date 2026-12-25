@@ -51,9 +51,9 @@ class MainActivity : AppCompatActivity() {
     private var isBusy = false
 
     private val presets = listOf(
+        GifQualityPreset(maxWidth = 0, fps = 30),
         GifQualityPreset(maxWidth = 720, fps = 25),
-        GifQualityPreset(maxWidth = 480, fps = 15),
-        GifQualityPreset(maxWidth = 320, fps = 12)
+        GifQualityPreset(maxWidth = 480, fps = 15)
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
