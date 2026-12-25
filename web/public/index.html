@@ -359,7 +359,8 @@
         <label>
           GIF 最大宽度:
           <select id="maxWidthSelect">
-            <option value="0" selected>自动（短图 720px / 长视频 480px）</option>
+            <option value="0" selected>原画优先（短图保留原尺寸 ≤720px / 长视频 480px）</option>
+            <option value="-1">不缩放（严格保持原分辨率）</option>
             <option value="720">720px（高清）</option>
             <option value="480">480px（均衡）</option>
             <option value="320">320px（表情包小体积）</option>
@@ -368,10 +369,11 @@
         <label>
           GIF 帧率:
           <select id="fpsSelect">
-            <option value="0" selected>自动（短图 ≤25fps / 长视频 15fps）</option>
-            <option value="25">25 fps（丝滑）</option>
+            <option value="0" selected>自动（短图 25fps 原速 / 长视频 15fps）</option>
+            <option value="25">25 fps（原速丝滑）</option>
+            <option value="20">20 fps（流畅）</option>
             <option value="15">15 fps（均衡）</option>
-            <option value="10">10 fps（更小体积）</option>
+            <option value="10">10 fps（小体积）</option>
           </select>
         </label>
       </div>
@@ -557,8 +559,10 @@
           });
 
           const duration = Math.min(video.duration || 1, 20);
-          const fps = targetFps > 0 ? targetFps : (duration > 8 ? 10 : 15);
-          const maxW = targetMaxWidth > 0 ? targetMaxWidth : 480;
+          const fps = targetFps > 0 ? targetFps : (duration <= 4 ? 25 : duration <= 10 ? 20 : 15);
+          const maxW = targetMaxWidth < 0
+            ? video.videoWidth
+            : (targetMaxWidth > 0 ? targetMaxWidth : (duration <= 10 ? 720 : 480));
           const scale = video.videoWidth > maxW ? maxW / video.videoWidth : 1;
           const w = Math.max(16, Math.round(video.videoWidth * scale));
           const h = Math.max(16, Math.round(video.videoHeight * scale));
@@ -567,22 +571,25 @@
           canvas.width = w;
           canvas.height = h;
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
 
-          const frameCount = Math.max(1, Math.min(180, Math.round(duration * fps)));
+          const frameCount = Math.max(1, Math.min(240, Math.round(duration * fps)));
           const frames = [];
           for (let i = 0; i < frameCount; i++) {
-            const t = (i / frameCount) * duration;
-            video.currentTime = Math.min(t, Math.max(0, video.duration - 0.02));
+            const t = frameCount === 1 ? 0 : (i / frameCount) * duration;
+            video.currentTime = Math.min(t, Math.max(0, video.duration - 0.01));
             await new Promise((resolve) => {
               video.onseeked = resolve;
             });
             ctx.drawImage(video, 0, 0, w, h);
             frames.push(ctx.getImageData(0, 0, w, h).data);
-            if (onProgress) onProgress(Math.round(((i + 1) / frameCount) * 85));
+            if (onProgress) onProgress(Math.round(((i + 1) / frameCount) * 80));
           }
 
-          if (onProgress) onProgress(95);
-          const gifBytes = window.SimpleGifEncoder.encodeGif(frames, w, h, Math.round(100 / fps));
+          if (onProgress) onProgress(90);
+          await new Promise((r) => setTimeout(r, 0));
+          const gifBytes = window.SimpleGifEncoder.encodeGif(frames, w, h, Math.round(100 / fps), { ditherStrength: 6 });
           if (onProgress) onProgress(100);
           return new Blob([gifBytes], { type: 'image/gif' });
         } finally {
