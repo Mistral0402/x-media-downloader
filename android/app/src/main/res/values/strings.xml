@@ -18,7 +18,7 @@
     <string name="status_converting_gif">Converting #%1$d to GIF (%2$d%%)...</string>
     <string name="status_saved">Saved to Gallery (%1$s)</string>
     <string name="gif_quality_label">GIF Quality:</string>
-    <string name="quality_hd">Original HD (720px · 25fps)</string>
-    <string name="quality_balanced">Balanced (480px · 15fps)</string>
-    <string name="quality_sticker">Compact (320px · 12fps)</string>
+    <string name="quality_hd">Max Original (Unscaled · 30fps)</string>
+    <string name="quality_balanced">HD (720px · 25fps)</string>
+    <string name="quality_sticker">Compact (480px · 15fps)</string>
 </resources>
