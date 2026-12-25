@@ -414,9 +414,11 @@ async function convertBufferToGif(mp4Path, gifPath, overrideFps, overrideMaxWidt
   if (targetFps > 0) filters.push(`fps=${targetFps}`);
 
   let targetWidth = Number(overrideMaxWidth) || 0;
-  if (targetWidth <= 0) {
+  if (targetWidth === 0) {
     if (info.duration > 12 && info.width > 480) targetWidth = 480;
     else if (info.width > 720) targetWidth = 720;
+  } else if (targetWidth < 0) {
+    targetWidth = 0; // Keep native original resolution
   }
   if (targetWidth > 0) filters.push(`scale=${targetWidth}:-1:flags=lanczos`);
 
