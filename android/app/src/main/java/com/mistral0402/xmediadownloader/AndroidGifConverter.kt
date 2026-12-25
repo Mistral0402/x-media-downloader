@@ -38,40 +38,40 @@ object AndroidGifConverter {
             val outW = max(16, (displayW * scale).roundToInt())
             val outH = max(16, (displayH * scale).roundToInt())
 
-            // Cap duration at 15s for on-device GIF encoding safety
             val effectiveDurationMs = min(durationMs, 15_000L)
-            val fps = if (effectiveDurationMs > 10_000L) min(preset.fps, 10) else preset.fps
-            val frameCount = max(1, min(150, ((effectiveDurationMs / 1000.0) * fps).roundToInt()))
+            val fps = if (effectiveDurationMs > 8_000L) min(preset.fps, 15) else preset.fps
+            val frameCount = max(1, min(200, ((effectiveDurationMs / 1000.0) * fps).roundToInt()))
             val delayCs = max(2, (100.0 / fps).roundToInt())
 
-            val pixels = IntArray(outW * outH)
             BufferedOutputStream(FileOutputStream(gifFile), 64 * 1024).use { bos ->
                 val encoder = AnimatedGifEncoder(bos, outW, outH, loopCount = 0)
+
+                // Pass 1: Fast color histogram sampling across up to 12 frames (uses ~160KB RAM)
+                val sampleCount = min(frameCount, 12)
+                val sampleW = min(outW, 360)
+                val sampleH = max(16, (outH * (sampleW.toFloat() / outW.toFloat())).roundToInt())
+                val samplePixels = IntArray(sampleW * sampleH)
+                for (s in 0 until sampleCount) {
+                    val timeUs = if (sampleCount == 1) 0L else (s * effectiveDurationMs * 1000L) / sampleCount
+                    val bmp = extractScaledFrame(retriever, timeUs, sampleW, sampleH) ?: continue
+                    bmp.getPixels(samplePixels, 0, sampleW, 0, 0, sampleW, sampleH)
+                    bmp.recycle()
+                    encoder.collectPixels(samplePixels, stride = 2)
+                    onProgress(((s + 1) * 20) / sampleCount)
+                }
+
+                encoder.preparePalette()
                 encoder.start()
 
+                // Pass 2: Full-resolution streaming encode with custom 255-color palette & Bayer dithering
+                val pixels = IntArray(outW * outH)
                 for (i in 0 until frameCount) {
                     val timeUs = if (frameCount == 1) 0L else (i * effectiveDurationMs * 1000L) / frameCount
-                    val rawBmp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                        retriever.getScaledFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST, outW, outH)
-                            ?: retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                    } else {
-                        retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
-                            ?: retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                    } ?: continue
-
-                    val scaled = if (rawBmp.width != outW || rawBmp.height != outH) {
-                        Bitmap.createScaledBitmap(rawBmp, outW, outH, true).also {
-                            if (it !== rawBmp) rawBmp.recycle()
-                        }
-                    } else {
-                        rawBmp
-                    }
-
-                    scaled.getPixels(pixels, 0, outW, 0, 0, outW, outH)
-                    scaled.recycle()
+                    val bmp = extractScaledFrame(retriever, timeUs, outW, outH) ?: continue
+                    bmp.getPixels(pixels, 0, outW, 0, 0, outW, outH)
+                    bmp.recycle()
                     encoder.addFrame(pixels, delayCs)
-
-                    onProgress(((i + 1) * 100) / frameCount)
+                    onProgress(20 + (((i + 1) * 80) / frameCount))
                 }
 
                 encoder.finish()
@@ -81,6 +81,29 @@ object AndroidGifConverter {
                 retriever.release()
             } catch (_: Exception) {
             }
+        }
+    }
+
+    private fun extractScaledFrame(
+        retriever: MediaMetadataRetriever,
+        timeUs: Long,
+        targetW: Int,
+        targetH: Int
+    ): Bitmap? {
+        val raw = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            retriever.getScaledFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST, targetW, targetH)
+                ?: retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+        } else {
+            retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                ?: retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+        } ?: return null
+
+        return if (raw.width != targetW || raw.height != targetH) {
+            Bitmap.createScaledBitmap(raw, targetW, targetH, true).also {
+                if (it !== raw) raw.recycle()
+            }
+        } else {
+            raw
         }
     }
 }
